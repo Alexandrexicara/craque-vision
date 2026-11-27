@@ -1,0 +1,3 @@
+/api/* https://craque-vision.onrender.com/api/:splat 200
+/uploads/* https://craque-vision.onrender.com/uploads/:splat 200
+/* /index.html 200
