@@ -6,7 +6,8 @@ const PLANS = {
   scout_pro: { name: 'Scout Pro', amount: 197, currency: 'BRL' },
   elite_club: { name: 'Elite Club', amount: 5000, currency: 'BRL' }
 };
-const appUrl = () => String(process.env.APP_URL || 'https://craque-vision.onrender.com').replace(/\/+$/, '');
+const apiPublicUrl = () => String(process.env.API_PUBLIC_URL || process.env.APP_URL || 'https://craque-vision.onrender.com').replace(/\/+$/, '');
+const frontendUrl = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\/+$/, '');
 
 async function sumup(path, options = {}) {
   const key = String(process.env.SUMUP_API_KEY || '').trim();
@@ -107,8 +108,8 @@ exports.createSumupCheckout = async (req, res) => {
         currency: plan.currency,
         merchant_code: merchantCode,
         description: 'Craque Vision - ' + plan.name,
-        return_url: appUrl() + '/api/payments/sumup/webhook',
-        redirect_url: appUrl() + '/pagamento?sumup=return',
+        return_url: apiPublicUrl() + '/api/payments/sumup/webhook',
+        redirect_url: frontendUrl() + '/pagamento?sumup=return',
         hosted_checkout: { enabled: true }
       })
     });
