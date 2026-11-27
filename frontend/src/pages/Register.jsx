@@ -101,6 +101,10 @@ const Register = () => {
             </div>
             <h1 className="text-2xl font-bold text-white mb-2">Criar Conta</h1>
             <p className="text-gray-400">Junte-se à maior plataforma de talentos</p>
+            <div className="mt-4 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-left">
+              <p className="text-sm font-semibold text-accent">Cadastro gratuito para os primeiros 50 atletas</p>
+              <p className="mt-1 text-sm text-gray-300">Oferta exclusiva para atletas. Olheiros e clubes precisam de um plano pago para acessar os recursos da plataforma.</p>
+            </div>
           </div>
 
           <div className="flex items-center justify-center gap-2 mb-8">
