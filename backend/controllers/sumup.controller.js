@@ -104,7 +104,8 @@ exports.createSumupCheckout = async (req, res) => {
     const planKey = String(req.body.plan_name || '');
     const plan = PLANS[planKey];
     if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
-    if (planKey === 'club_sponsor' && req.user?.user_type !== 'club') return res.status(403).json({ error: 'O plano patrocinador é exclusivo para contas de clube.' });
+    if (planKey === 'scout_pro' && req.user?.user_type !== 'scout') return res.status(403).json({ error: 'O plano Olheiro é exclusivo para contas de olheiro.' });
+    if (['elite_club', 'club_sponsor'].includes(planKey) && req.user?.user_type !== 'club') return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
     const merchantCode = await getMerchantCode();
     const reference = 'cv-' + crypto.randomUUID();
     const checkout = await sumup('/v0.1/checkouts', {
