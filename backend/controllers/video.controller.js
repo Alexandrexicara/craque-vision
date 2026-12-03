@@ -12,7 +12,7 @@ exports.uploadVideo = async (req, res) => {
       return res.status(404).json({ error: 'Perfil de atleta não encontrado' });
     }
 
-    const { video_url, thumbnail, title, type, description, payment_proof } = req.body;
+    const { video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
 
     const video = await Video.create({
       athlete_id: athlete.id,
@@ -21,7 +21,9 @@ exports.uploadVideo = async (req, res) => {
       title,
       type,
       description,
-      payment_proof
+      payment_proof,
+      preferred_club_id: preferred_club_id || null,
+      athlete_note: athlete_note || null
     });
 
     res.status(201).json({
