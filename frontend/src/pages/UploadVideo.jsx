@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, X, AlertCircle, CheckCircle, DollarSign, FileVideo, Image, Copy, Receipt } from 'lucide-react';
 import axios from 'axios';
@@ -20,10 +20,23 @@ const UploadVideo = () => {
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [pixCopied, setPixCopied] = useState(false);
+  const [submissionMode, setSubmissionMode] = useState('paid');
+  const [activeSponsors, setActiveSponsors] = useState([]);
+  const [sponsorClubId, setSponsorClubId] = useState('');
+  const [clubNote, setClubNote] = useState('');
+  const [preferredClubId, setPreferredClubId] = useState('');
+  const [athleteNote, setAthleteNote] = useState('');
+  const [quota, setQuota] = useState(null);
+  const paymentRequired = quota ? quota.payment_required : true;
   const fileInputRef = useRef(null);
   const thumbInputRef = useRef(null);
   const proofInputRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    api.get('/sponsorship/clubs').then(r => setActiveSponsors(r.data || [])).catch(() => setActiveSponsors([]));
+    api.get('/videos/upload-quota').then(r => setQuota(r.data)).catch(() => setQuota({ payment_required: true, free_remaining: 0 }));
+  }, []);
 
   const VIDEO_PRICE = 10;
   const pixKey = 'santossilvac990@gmail.com';
@@ -122,7 +135,12 @@ const UploadVideo = () => {
       return;
     }
 
-    if (!proofFile) {
+    if (submissionMode === 'sponsor' && !sponsorClubId) {
+      setError('Selecione o clube patrocinador para receber seu vídeo.');
+      return;
+    }
+
+    if (submissionMode === 'paid' && paymentRequired && !proofFile) {
       setError('Anexe o comprovante de pagamento PIX (R$10,00).');
       return;
     }
@@ -144,10 +162,14 @@ const UploadVideo = () => {
         setUploadProgress(Math.round((e.loaded * 100) / e.total));
       });
 
-      // 2. Upload do comprovante
-      const proofForm = new FormData();
-      proofForm.append('thumbnail', proofFile);
-      const proofRes = await uploadFile('/upload/thumbnail', proofForm);
+      // 2. Comprovante somente no envio pago.
+      let proofUrl = null;
+      if (submissionMode === 'paid' && paymentRequired) {
+        const proofForm = new FormData();
+        proofForm.append('thumbnail', proofFile);
+        const proofRes = await uploadFile('/upload/thumbnail', proofForm);
+        proofUrl = proofRes.data.thumbnail_url;
+      }
 
       // 3. Upload da thumbnail (se tiver)
       let thumbnailUrl = null;
@@ -159,20 +181,30 @@ const UploadVideo = () => {
       }
 
       // 4. Cria registro do vídeo com comprovante
-      await api.post('/videos', {
+      const videoPayload = {
         ...formData,
         video_url: videoRes.data.video_url,
         thumbnail: thumbnailUrl,
-        payment_proof: proofRes.data.thumbnail_url
-      });
-
-      setSuccess('✅ Vídeo e comprovante enviados! Aguardando confirmação do admin.');
+        athlete_note: submissionMode === 'sponsor' ? clubNote : athleteNote
+      };
+      if (submissionMode === 'sponsor') {
+        await api.post('/sponsorship/videos', { ...videoPayload, sponsor_club_user_id: Number(sponsorClubId) });
+        setSuccess('✅ Vídeo enviado em privado ao clube patrocinador. Somente ele e a administração podem acessá-lo.');
+      } else {
+        const uploaded = await api.post('/videos', { ...videoPayload, payment_proof: proofUrl, preferred_club_id: preferredClubId ? Number(preferredClubId) : null });
+        if (uploaded.data.free_remaining !== undefined) setQuota(q => ({ ...(q || {}), free_remaining: uploaded.data.free_remaining, payment_required: uploaded.data.free_remaining <= 0 }));
+        setSuccess(paymentRequired ? '✅ Vídeo e comprovante enviados! Aguardando confirmação do admin.' : '✅ Vídeo gratuito enviado! Sua cota foi atualizada.');
+      }
 
       setVideoFile(null);
       setThumbnailFile(null);
       setThumbnailPreview(null);
       setProofFile(null);
       setProofPreview(null);
+      setSponsorClubId('');
+      setClubNote('');
+      setPreferredClubId('');
+      setAthleteNote('');
       setFormData({ title: '', type: 'highlights', description: '' });
       setUploadProgress(0);
     } catch (error) {
@@ -325,6 +357,7 @@ const UploadVideo = () => {
                   />
                 </div>
 
+                {submissionMode === 'paid' && paymentRequired && <>
                 {/* COMPROVANTE PIX */}
                 <div className="bg-accent/5 border border-accent/30 rounded-xl p-4">
                   <label className="block text-sm font-medium text-accent mb-2 flex items-center gap-2">
@@ -366,6 +399,7 @@ const UploadVideo = () => {
                     className="hidden"
                   />
                 </div>
+                </>}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -379,6 +413,33 @@ const UploadVideo = () => {
                     className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white placeholder-gray-500 focus:border-accent focus:outline-none transition-colors"
                     placeholder="Descreva o conteúdo do vídeo..."
                   />
+                </div>
+
+                <div className="rounded-xl border border-accent/30 bg-primary-dark/40 p-4 space-y-4">
+                  <label className="block text-sm font-medium text-gray-300">Como deseja enviar?</label>
+                  <select value={submissionMode} onChange={e => setSubmissionMode(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
+                    <option value="paid">Envio normal — {quota?.free_remaining > 0 ? `${quota.free_remaining} envios gratuitos restantes` : "R$10,00 após a cota gratuita"}</option>
+                    <option value="sponsor" disabled={!activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
+                  </select>
+                  {submissionMode === 'sponsor' ? (
+                    <>
+                      <select value={sponsorClubId} onChange={e => setSponsorClubId(e.target.value)} required className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
+                        <option value="">Selecione o clube patrocinador</option>
+                        {activeSponsors.filter(club => club.is_sponsor).map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                      </select>
+                      <textarea value={clubNote} onChange={e => setClubNote(e.target.value)} rows={2} placeholder="Mensagem para o clube (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
+                      <p className="text-sm text-emerald-300">Envio privado e gratuito. O vídeo ficará visível somente para o clube escolhido e a administração, até o clube publicar ou descartar.</p>
+                    </>
+                  ) : (
+                    <>
+                      <select value={preferredClubId} onChange={e => setPreferredClubId(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
+                        <option value="">Sem preferência de clube</option>
+                        {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                      </select>
+                      <textarea value={athleteNote} onChange={e => setAthleteNote(e.target.value)} rows={2} placeholder="Mensagem ao clube escolhido (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
+                      <p className="text-sm text-gray-400">No envio normal, o vídeo continua no catálogo geral. A preferência não impede outros clubes de encontrá-lo.</p>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex gap-4">
@@ -402,7 +463,7 @@ const UploadVideo = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-1">
+          {submissionMode === 'paid' && paymentRequired && <div className="lg:col-span-1">
             <div className="card p-6 sticky top-24">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center">
@@ -443,7 +504,7 @@ const UploadVideo = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

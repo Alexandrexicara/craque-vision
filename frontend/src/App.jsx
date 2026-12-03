@@ -14,6 +14,7 @@ import SearchAthletes from './pages/SearchAthletes';
 import ClubPlans from './pages/ClubPlans';
 import SubscriptionPayment from './pages/SubscriptionPayment';
 import AdminDashboard from './pages/AdminDashboard';
+import ClubSponsorInbox from './pages/ClubSponsorInbox';
 import Contact from './pages/Contact';
 import CarouselBanner from './components/CarouselBanner';
 import PrivateRoute from './components/PrivateRoute';
@@ -52,6 +53,9 @@ function App() {
                   <PrivateRoute allowedTypes={['athlete']}>
                     <UploadVideo />
                   </PrivateRoute>
+                } />
+                <Route path="/clube/patrocinio" element={
+                  <PrivateRoute allowedTypes={['club']}><ClubSponsorInbox /></PrivateRoute>
                 } />
                 <Route path="/scout" element={
                   <PrivateRoute allowedTypes={['scout', 'club']}>

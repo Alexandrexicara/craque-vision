@@ -14,9 +14,11 @@ const adminRoutes = require('./routes/admin.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const uploadRoutes = require('./routes/upload.routes');
 const carouselRoutes = require('./routes/carousel.routes');
+const sponsorshipRoutes = require('./routes/sponsorship.routes');
 const mcpRoutes = require('./mcp');
 const { startScheduler } = require('./scheduler');
 const migrate = require('./migrate');
+const migrateSponsorship = require('./migrate-sponsorship');
 
 const app = express();
 app.use(cors());
@@ -32,6 +34,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/carousel', carouselRoutes);
+app.use('/api/sponsorship', sponsorshipRoutes);
 
 // MCP público para descoberta e busca de atletas por assistentes de IA.
 app.use(mcpRoutes);
@@ -73,7 +76,7 @@ if (process.env.NODE_ENV === 'production') {
 const PORT = Number(process.env.PORT || 10000);
 app.listen(PORT, '0.0.0.0', () => {
   console.log('Servidor rodando na porta ' + PORT);
-  migrate().then(() => {
+  migrate().then(() => migrateSponsorship()).then(() => {
     console.log('Banco de dados preparado');
     startScheduler();
   }).catch(err => console.error('Erro na migração do banco:', err.message));

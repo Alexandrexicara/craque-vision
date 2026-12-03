@@ -10,13 +10,15 @@ import api from '../services/api';
 const PLAN_NAMES = {
   scout_basic: 'Scout Basic',
   scout_pro: 'Scout Pro',
-  elite_club: 'Elite Club'
+  elite_club: 'Clube Profissional',
+  club_sponsor: 'Clube Patrocinador'
 };
 
 const PLAN_PRICES = {
   scout_basic: 'R$97',
   scout_pro: 'R$197',
-  elite_club: 'R$5.000'
+  elite_club: 'R$5.000',
+  club_sponsor: 'R$10.000'
 };
 
 const SubscriptionPayment = () => {

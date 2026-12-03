@@ -2,15 +2,15 @@ const pool = require('../config/database');
 
 class Video {
   static async create(videoData) {
-    const { athlete_id, video_url, thumbnail, title, type, description, payment_proof } = videoData;
+    const { athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = videoData;
 
     const query = `
-      INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, payment_proof)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *
     `;
 
-    const values = [athlete_id, video_url, thumbnail, title, type, description, payment_proof];
+    const values = [athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id || null, athlete_note || null];
     const result = await pool.query(query, values);
     return result.rows[0];
   }
@@ -20,7 +20,7 @@ class Video {
     const query = `
       SELECT * FROM videos 
       WHERE athlete_id = $1
-      AND status = 'approved'
+      AND status = 'approved' AND visibility = 'public'
       ${apply24h ? "AND created_at <= NOW() - INTERVAL '24 hours'" : ''}
       ORDER BY created_at DESC
     `;
@@ -58,7 +58,7 @@ class Video {
       FROM videos v
       JOIN athletes a ON v.athlete_id = a.id
       JOIN users u ON a.user_id = u.id
-      WHERE v.status = 'approved'
+      WHERE v.status = 'approved' AND COALESCE(v.visibility, 'public') = 'public'
       ${apply24h ? "AND v.created_at <= NOW() - INTERVAL '24 hours'" : ''}
       ORDER BY v.created_at DESC
       LIMIT $1

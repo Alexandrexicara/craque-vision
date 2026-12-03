@@ -1,11 +1,14 @@
 const Subscription = require('../models/subscription.model');
+const pool = require('../config/database');
+const Carousel = require('../models/carousel.model');
 const path = require('path');
 const fs = require('fs');
 
 const SUBSCRIPTION_PLANS = {
   'scout_basic': { name: 'Scout Basic', price: 97 },
   'scout_pro': { name: 'Scout Pro', price: 197 },
-  'elite_club': { name: 'Elite Club', price: 5000 }
+  'elite_club': { name: 'Clube Profissional', price: 5000 },
+  'club_sponsor': { name: 'Clube Patrocinador', price: 10000 }
 };
 
 const PIX_KEY = 'santossilvac990@gmail.com';
@@ -38,6 +41,10 @@ exports.createSubscriptionPayment = async (req, res) => {
 
     if (!SUBSCRIPTION_PLANS[plan_name]) {
       return res.status(400).json({ error: 'Plano inválido' });
+    }
+
+    if (plan_name === 'club_sponsor' && req.user?.user_type !== 'club') {
+      return res.status(403).json({ error: 'O plano patrocinador é exclusivo para contas de clube.' });
     }
 
     const plan = SUBSCRIPTION_PLANS[plan_name];
@@ -111,6 +118,10 @@ exports.approveSubscription = async (req, res) => {
     const subscription = await Subscription.approve(id);
     if (!subscription) {
       return res.status(404).json({ error: 'Assinatura não encontrada.' });
+    }
+    if (subscription.plan_name === 'club_sponsor' && subscription.sponsor_ad_image_url && subscription.sponsor_ad_link && !subscription.sponsor_carousel_id) {
+      const item = await Carousel.create({ image_url: subscription.sponsor_ad_image_url, title: subscription.sponsor_ad_title || 'Clube patrocinador', link: subscription.sponsor_ad_link, sort_order: 0 });
+      await pool.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [item.id, subscription.id]);
     }
     res.json({ message: 'Assinatura aprovada e ativada!', subscription });
   } catch (error) {

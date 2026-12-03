@@ -7,6 +7,7 @@ const { requireSubscription } = require('../middleware/subscription.middleware')
 const { optionalAuth } = require('../middleware/auth.middleware');
 
 router.post('/', authenticate, authorize('athlete'), videoController.uploadVideo);
+router.get('/upload-quota', authenticate, authorize('athlete'), videoController.getUploadQuota);
 router.get('/my-videos', authenticate, authorize('athlete'), videoController.getMyVideos);
 router.get('/featured', authenticate, requireSubscription, videoController.getFeaturedVideos);
 router.get('/public/featured', optionalAuth, videoController.getPublicFeaturedVideos);
