@@ -5,8 +5,7 @@ const path = require('path');
 const fs = require('fs');
 
 const SUBSCRIPTION_PLANS = {
-  'scout_basic': { name: 'Scout Basic', price: 97 },
-  'scout_pro': { name: 'Scout Pro', price: 197 },
+  'scout_pro': { name: 'Olheiro', price: 2000 },
   'elite_club': { name: 'Clube Profissional', price: 5000 },
   'club_sponsor': { name: 'Clube Patrocinador', price: 10000 }
 };
