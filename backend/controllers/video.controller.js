@@ -28,7 +28,7 @@ exports.uploadVideo = async (req, res) => {
       const clubCheck = await require('../config/database').query("SELECT id FROM users WHERE id = $1 AND user_type = 'club'", [preferred_club_id]);
       if (!clubCheck.rows[0]) return res.status(400).json({ error: 'Clube de preferência inválido.' });
     }
-    const quota = await require('../config/database').query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public'", [athlete.id]);
+    const quota = await require('../config/database').query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public' AND COALESCE(is_sponsored_submission, FALSE) = FALSE", [athlete.id]);
     const freeRemaining = Math.max(0, 50 - quota.rows[0].total);
     if (freeRemaining === 0 && !payment_proof) {
       return res.status(400).json({ error: 'Sua cota de 50 vídeos gratuitos terminou. Anexe o comprovante PIX de R$10,00.' });
