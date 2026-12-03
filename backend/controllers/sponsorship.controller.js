@@ -1,6 +1,32 @@
 const pool = require('../config/database');
 const Carousel = require('../models/carousel.model');
 
+exports.getActiveSponsors = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT DISTINCT u.id, u.name
+      FROM subscriptions s JOIN users u ON u.id = s.user_id
+      WHERE u.user_type = 'club' AND s.plan_name = 'club_sponsor'
+        AND s.status = 'active' AND s.payment_status = 'approved' AND s.expires_at > NOW()
+      ORDER BY u.name
+    `);
+    res.json(result.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+exports.getAdminSponsorInbox = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT v.id, v.title, v.video_url, v.thumbnail, v.athlete_note, v.created_at,
+             v.sponsor_club_user_id, a.sport, u.name AS athlete_name
+      FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
+      WHERE v.visibility = 'sponsor_private' AND v.sponsor_club_user_id = $1
+      ORDER BY v.created_at DESC
+    `, [req.params.clubId]);
+    res.json(result.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
 exports.submitSponsoredVideo = async (req, res) => {
   try {
     const athlete = await pool.query('SELECT id FROM athletes WHERE user_id = $1', [req.userId]);
