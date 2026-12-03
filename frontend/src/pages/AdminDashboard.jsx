@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { 
-  Users, Video, CreditCard, BarChart3, AlertCircle,
+  Users, Video, CreditCard, BarChart3, AlertCircle, KeyRound,
   CheckCircle, XCircle, Trash2, Eye, Image, Upload, ImagePlus
 } from 'lucide-react';
 import api from '../services/api';
@@ -295,6 +295,7 @@ const AdminDashboard = () => {
                           {new Date(user.created_at).toLocaleDateString('pt-BR')}
                         </td>
                         <td className="py-4">
+                          <button onClick={async () => { if (!confirm('Confirme a identidade do titular antes de gerar o link.')) return; try { const result = await api.post('/admin/users/' + user.id + '/password-reset'); await navigator.clipboard.writeText(result.data.resetUrl); alert('Link interno copiado. Validade: 30 minutos.'); } catch (error) { alert(error.response?.data?.error || 'Falha ao gerar/copiar link.'); } }} className="text-accent hover:text-accent-light mr-3" title="Gerar recuperação de senha"><KeyRound className="w-5 h-5" /></button>
                           <button
                             onClick={() => handleDeleteUser(user.id)}
                             className="text-red-400 hover:text-red-300 transition-colors"
