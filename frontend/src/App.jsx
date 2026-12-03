@@ -5,6 +5,8 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Register from './pages/Register';
 import AthleteProfile from './pages/AthleteProfile';
 import AthleteDashboard from './pages/AthleteDashboard';
@@ -33,6 +35,8 @@ function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/esqueci-senha" element={<ForgotPassword />} />
+                <Route path="/redefinir-senha" element={<ResetPassword />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/atleta/:id" element={<AthleteProfile />} />
                 <Route path="/buscar" element={<SearchAthletes />} />
