@@ -97,3 +97,16 @@ exports.createSponsorAd = async (req, res) => {
     res.status(201).json({ message: 'Anúncio publicado no carrossel.', item });
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
+
+exports.getPreferredVideos = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT v.id, v.title, v.type, v.description, v.video_url, v.thumbnail, v.athlete_note,
+             v.created_at, a.sport, a.position, u.name AS athlete_name
+      FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
+      WHERE v.preferred_club_id = $1 AND v.visibility = 'public' AND v.status = 'approved'
+      ORDER BY v.created_at DESC
+    `, [req.userId]);
+    res.json(result.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
