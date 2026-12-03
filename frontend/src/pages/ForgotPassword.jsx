@@ -30,7 +30,7 @@ export default function ForgotPassword() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-accent/10 rounded-full mb-4"><Trophy className="w-8 h-8 text-accent" /></div>
           <h1 className="text-2xl font-bold text-white mb-2">Esqueceu sua senha?</h1>
-          <p className="text-gray-400">Informe o e-mail da sua conta. O suporte poderá confirmar sua identidade e liberar um link seguro gerado pelo próprio Craque Vision.</p>
+          <p className="text-gray-400">Informe o e-mail da sua conta. Enviaremos automaticamente um link seguro para redefinir sua senha. Verifique também a caixa de spam.</p>
         </div>
         {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-4 rounded-lg mb-6 flex items-center gap-2"><AlertCircle className="w-5 h-5" />{error}</div>}
         {message ? (
