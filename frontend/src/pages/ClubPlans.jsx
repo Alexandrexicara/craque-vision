@@ -31,7 +31,7 @@ const ClubPlans = () => {
 
   const handleSubscribe = (planKey) => {
     if (!isAuthenticated) {
-      navigate('/register?tipo=scout');
+      navigate(planKey === 'scout_pro' ? '/register?tipo=scout' : '/register?tipo=club');
       return;
     }
     // Se for atleta, não pode assinar planos de scout/clube
@@ -99,7 +99,7 @@ const ClubPlans = () => {
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Planos para <span className="text-gradient">Clubes e Olheiros</span>
+            Planos para <span className="text-gradient">Atletas, Olheiros e Clubes</span>
           </h1>
           <p className="text-xl text-gray-400 max-w-2xl mx-auto">
             Escolha o plano ideal para encontrar os melhores talentos esportivos do Brasil
