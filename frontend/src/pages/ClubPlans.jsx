@@ -47,20 +47,13 @@ const ClubPlans = () => {
   };
 
   const planFeatures = {
-    scout_basic: [
-      'Acesso a perfis de atletas',
-      'Busca por esporte e localização',
-      'Até 10 favoritos',
-      'Vídeos disponíveis após 24h',
-      'Suporte por email'
-    ],
     scout_pro: [
-      'Tudo do Scout Basic',
-      'Busca avançada com filtros',
-      'Atletas ilimitados',
-      'Vídeos disponíveis após 24h',
+      'Acesso completo à busca de atletas',
+      'Filtros avançados por esporte e localização',
+      'Atletas e favoritos ilimitados',
+      'Acesso aos vídeos da plataforma',
       'Contato direto com atletas',
-      'Suporte prioritário'
+      'Suporte prioritário para olheiros'
     ],
     elite_club: [
       'Tudo do Scout Pro',
@@ -109,11 +102,32 @@ const ClubPlans = () => {
           </p>
           <div className="mt-4 inline-flex items-center gap-2 bg-accent/10 border border-accent/30 rounded-full px-4 py-2">
             <Zap className="w-4 h-4 text-accent" />
-            <span className="text-accent text-sm">Plano Elite: acesso antecipado a TODOS os vídeos 24h antes</span>
+            <span className="text-accent text-sm">Atletas: 50 primeiros vídeos gratuitos; depois, R$ 10 por vídeo</span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 max-w-7xl mx-auto">
+          <div className="card p-8 relative border border-green-500/40">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-500/10 text-green-400">
+                <Video className="w-8 h-8" />
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-2">Atleta</h3>
+              <div className="flex items-baseline justify-center gap-1">
+                <span className="text-4xl font-bold text-green-400">R$10</span>
+                <span className="text-gray-400">/vídeo</span>
+              </div>
+              <p className="text-gray-300 text-sm mt-3">Os primeiros 50 vídeos enviados são gratuitos. Após essa cota, cada vídeo custa R$ 10.</p>
+            </div>
+            <ul className="space-y-3 mb-8">
+              <li className="flex items-start gap-3"><Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" /><span className="text-gray-300">Perfil esportivo e divulgação de desempenho</span></li>
+              <li className="flex items-start gap-3"><Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" /><span className="text-gray-300">50 primeiros envios sem cobrança</span></li>
+              <li className="flex items-start gap-3"><Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" /><span className="text-gray-300">Depois, R$ 10 por vídeo, com comprovante PIX</span></li>
+            </ul>
+            <button onClick={() => navigate(user?.user_type === 'athlete' ? '/upload' : '/register?tipo=athlete')} className="btn-secondary w-full py-3 rounded-lg font-semibold">
+              {user?.user_type === 'athlete' ? 'Enviar vídeo' : 'Cadastrar como atleta'}
+            </button>
+          </div>
           {Object.entries(plans).map(([key, plan]) => {
             const Icon = planIcons[key] || Star;
             const features = planFeatures[key] || [];
@@ -141,7 +155,7 @@ const ClubPlans = () => {
                   <h3 className="text-2xl font-bold text-white mb-2">{plan.name}</h3>
                   <div className="flex items-baseline justify-center gap-1">
                     <span className="text-4xl font-bold text-accent">
-                      {key === 'club_sponsor' ? 'R$10.000' : key === 'elite_club' ? 'R$5.000' : key === 'scout_pro' ? 'R$197' : 'R$97'}
+                      {key === 'club_sponsor' ? 'R$10.000' : key === 'elite_club' ? 'R$5.000' : 'R$2.000'}
                     </span>
                     <span className="text-gray-400">/mês</span>
                   </div>
@@ -171,66 +185,13 @@ const ClubPlans = () => {
           })}
         </div>
 
-        <div className="mt-16 card p-8 max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-white mb-6 text-center">
-            Compare os Planos
-          </h2>
-          
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-accent/20">
-                  <th className="text-left py-4 px-4 text-gray-400 font-medium">Recurso</th>
-                  <th className="text-center py-4 px-4 text-white font-semibold">Scout Basic</th>
-                  <th className="text-center py-4 px-4 text-accent font-semibold">Scout Pro</th>
-                  <th className="text-center py-4 px-4 text-white font-semibold">Elite Club</th>
-                </tr>
-              </thead>
-              <tbody className="text-sm">
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300">Busca de atletas</td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                </tr>
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300">Filtros avançados</td>
-                  <td className="text-center py-4 px-4"><span className="text-gray-500">-</span></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                </tr>
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300">Favoritos</td>
-                  <td className="text-center py-4 px-4 text-gray-400">10</td>
-                  <td className="text-center py-4 px-4 text-accent">Ilimitado</td>
-                  <td className="text-center py-4 px-4 text-accent">Ilimitado</td>
-                </tr>
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300">Contato direto</td>
-                  <td className="text-center py-4 px-4"><span className="text-gray-500">-</span></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                  <td className="text-center py-4 px-4"><Check className="w-5 h-5 text-accent mx-auto" /></td>
-                </tr>
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300">Exclusividade 24h em vídeos</td>
-                  <td className="text-center py-4 px-4"><span className="text-gray-500">-</span></td>
-                  <td className="text-center py-4 px-4"><span className="text-gray-500">-</span></td>
-                  <td className="text-center py-4 px-4"><Crown className="w-5 h-5 text-accent mx-auto" /></td>
-                </tr>
-                <tr className="border-b border-gray-700">
-                  <td className="py-4 px-4 text-gray-300 font-bold">Preço</td>
-                  <td className="text-center py-4 px-4 text-white font-bold">R$97/mês</td>
-                  <td className="text-center py-4 px-4 text-accent font-bold">R$197/mês</td>
-                  <td className="text-center py-4 px-4 text-accent font-bold">R$5.000/mês</td>
-                </tr>
-                <tr>
-                  <td className="py-4 px-4 text-gray-300">Suporte</td>
-                  <td className="text-center py-4 px-4 text-gray-400">Email</td>
-                  <td className="text-center py-4 px-4 text-accent">Prioritário</td>
-                  <td className="text-center py-4 px-4 text-accent">24/7 Dedicado</td>
-                </tr>
-              </tbody>
-            </table>
+        <div className="mt-16 card p-8 max-w-5xl mx-auto">
+          <h2 className="text-2xl font-bold text-white mb-6 text-center">Resumo dos valores</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-xl bg-primary-dark/60 border border-green-500/30 p-5"><h3 className="text-white font-bold">Atleta</h3><p className="text-green-400 text-2xl font-black mt-1">R$ 10 por vídeo</p><p className="text-gray-400 text-sm mt-2">Primeiros 50 vídeos gratuitos; cobrança somente a partir do 51º envio.</p></div>
+            <div className="rounded-xl bg-primary-dark/60 border border-accent/30 p-5"><h3 className="text-white font-bold">Olheiro</h3><p className="text-accent text-2xl font-black mt-1">R$ 2.000/mês</p><p className="text-gray-400 text-sm mt-2">Acesso profissional à busca e avaliação de atletas.</p></div>
+            <div className="rounded-xl bg-primary-dark/60 border border-accent/30 p-5"><h3 className="text-white font-bold">Clube Profissional</h3><p className="text-accent text-2xl font-black mt-1">R$ 5.000/mês</p><p className="text-gray-400 text-sm mt-2">Recursos profissionais para clubes.</p></div>
+            <div className="rounded-xl bg-primary-dark/60 border border-accent/30 p-5"><h3 className="text-white font-bold">Clube Patrocinador</h3><p className="text-accent text-2xl font-black mt-1">R$ 10.000/mês</p><p className="text-gray-400 text-sm mt-2">Inclui caixa privada de vídeos e divulgação no carrossel.</p></div>
           </div>
         </div>
 
