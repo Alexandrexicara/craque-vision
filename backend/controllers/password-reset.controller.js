@@ -1,65 +1,53 @@
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
 
 const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\/$/, '');
 const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
+// Solicitação pública não revela se uma conta existe e não gera um link sem
+// um canal seguro de entrega. A liberação do link é feita pelo administrador.
 exports.requestReset = async (req, res) => {
+  return res.json({
+    message: 'Por segurança, solicite ao suporte do Craque Vision a liberação do link de recuperação. O sistema gera e valida o token internamente.'
+  });
+};
+
+// Gera um token interno, de uso único e validade curta, somente para administrador autenticado.
+exports.adminGenerateReset = async (req, res) => {
   try {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Informe um e-mail válido.' });
-    }
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-      return res.status(503).json({ error: 'A recuperação de senha ainda não está configurada no servidor. Tente novamente mais tarde.' });
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: 'Usuário inválido.' });
     }
 
     const userResult = await pool.query(
-      'SELECT id, email, name FROM users WHERE LOWER(email) = $1 AND is_active = TRUE LIMIT 1',
-      [email]
+      'SELECT id, email, name FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1',
+      [userId]
     );
-
-    // A mesma resposta é usada para e-mails existentes e inexistentes.
-    if (userResult.rows.length) {
-      const user = userResult.rows[0];
-      const token = crypto.randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-      await pool.query(
-        'DELETE FROM password_reset_tokens WHERE user_id = $1',
-        [user.id]
-      );
-      await pool.query(
-        'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
-        [user.id, tokenHash(token), expiresAt]
-      );
-
-      const resetUrl = `${FRONTEND_URL}/redefinir-senha?token=${token}`;
-      const safeName = String(user.name || 'Olá').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL,
-          to: [user.email],
-          subject: 'Redefinição de senha — Craque Vision',
-          html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17202a"><h2>Redefinir sua senha</h2><p>Olá, ${safeName}.</p><p>Recebemos uma solicitação para criar uma nova senha para sua conta Craque Vision.</p><p><a href="${resetUrl}" style="display:inline-block;padding:14px 22px;background:#22c55e;color:#07130b;text-decoration:none;border-radius:8px;font-weight:bold">Criar nova senha</a></p><p>O link expira em 30 minutos e só pode ser usado uma vez. Se você não pediu essa alteração, ignore este e-mail.</p></div>`
-        })
-      });
-      if (!response.ok) {
-        const details = await response.text();
-        console.error('Falha ao enviar e-mail de redefinição:', response.status, details.slice(0, 300));
-        await pool.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [user.id]);
-        return res.status(502).json({ error: 'Não foi possível enviar o e-mail agora. Tente novamente mais tarde.' });
-      }
+    if (!userResult.rows.length) {
+      return res.status(404).json({ error: 'Usuário ativo não encontrado.' });
     }
 
-    return res.json({ message: 'Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.' });
+    const user = userResult.rows[0];
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await pool.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [user.id]);
+    await pool.query(
+      'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
+      [user.id, tokenHash(token), expiresAt]
+    );
+
+    const resetUrl = `${FRONTEND_URL}/redefinir-senha?token=${token}`;
+    return res.json({
+      message: 'Link interno gerado. Confirme a identidade do usuário antes de entregá-lo.',
+      resetUrl,
+      expiresAt
+    });
   } catch (error) {
-    console.error('Erro ao solicitar redefinição de senha:', error.message);
-    return res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao gerar link interno de recuperação:', error.message);
+    return res.status(500).json({ error: 'Não foi possível gerar o link de recuperação.' });
   }
 };
 
@@ -87,7 +75,6 @@ exports.resetPassword = async (req, res) => {
       return res.status(400).json({ error: 'Link inválido ou expirado. Solicite outro.' });
     }
 
-    const bcrypt = require('bcryptjs');
     const hashedPassword = await bcrypt.hash(password, 12);
     const userId = found.rows[0].user_id;
     await client.query(
