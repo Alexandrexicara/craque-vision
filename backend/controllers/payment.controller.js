@@ -5,7 +5,8 @@ const fs = require('fs');
 const SUBSCRIPTION_PLANS = {
   'scout_basic': { name: 'Scout Basic', price: 97 },
   'scout_pro': { name: 'Scout Pro', price: 197 },
-  'elite_club': { name: 'Elite Club', price: 5000 }
+  'elite_club': { name: 'Clube Profissional', price: 5000 },
+  'club_sponsor': { name: 'Clube Patrocinador', price: 10000 }
 };
 
 const PIX_KEY = 'santossilvac990@gmail.com';
@@ -38,6 +39,10 @@ exports.createSubscriptionPayment = async (req, res) => {
 
     if (!SUBSCRIPTION_PLANS[plan_name]) {
       return res.status(400).json({ error: 'Plano inválido' });
+    }
+
+    if (plan_name === 'club_sponsor' && req.user?.user_type !== 'club') {
+      return res.status(403).json({ error: 'O plano patrocinador é exclusivo para contas de clube.' });
     }
 
     const plan = SUBSCRIPTION_PLANS[plan_name];
