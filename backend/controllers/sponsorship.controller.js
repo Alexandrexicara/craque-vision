@@ -1,0 +1,70 @@
+const pool = require('../config/database');
+const Carousel = require('../models/carousel.model');
+
+exports.submitSponsoredVideo = async (req, res) => {
+  try {
+    const athlete = await pool.query('SELECT id FROM athletes WHERE user_id = $1', [req.userId]);
+    if (!athlete.rows[0]) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
+    const { video_url, thumbnail, title, type, description, athlete_note, sponsor_club_user_id } = req.body;
+    if (!video_url || !title || !sponsor_club_user_id) return res.status(400).json({ error: 'Vídeo, título e clube patrocinador são obrigatórios.' });
+    const club = await pool.query(`
+      SELECT s.user_id FROM subscriptions s
+      JOIN users u ON u.id = s.user_id
+      WHERE s.user_id = $1 AND u.user_type = 'club'
+        AND s.plan_name = 'club_sponsor' AND s.status = 'active'
+        AND s.payment_status = 'approved' AND s.expires_at > NOW()
+      ORDER BY s.created_at DESC LIMIT 1
+    `, [sponsor_club_user_id]);
+    if (!club.rows[0]) return res.status(403).json({ error: 'Este clube não possui patrocínio ativo.' });
+    const result = await pool.query(`
+      INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, status,
+        visibility, sponsor_club_user_id, athlete_note)
+      VALUES ($1,$2,$3,$4,$5,$6,'pending','sponsor_private',$7,$8) RETURNING id, title, status, visibility, created_at
+    `, [athlete.rows[0].id, video_url, thumbnail || null, title, type || null, description || null, sponsor_club_user_id, athlete_note || null]);
+    res.status(201).json({ message: 'Vídeo enviado em privado ao clube patrocinador.', video: result.rows[0] });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+exports.getSponsorInbox = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT v.id, v.title, v.type, v.description, v.athlete_note, v.video_url, v.thumbnail, v.created_at,
+             a.sport, a.position, u.name AS athlete_name
+      FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
+      WHERE v.sponsor_club_user_id = $1 AND v.visibility = 'sponsor_private'
+      ORDER BY v.created_at DESC
+    `, [req.userId]);
+    res.json(result.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+exports.resolveSponsoredVideo = async (req, res) => {
+  try {
+    const { action } = req.body;
+    if (!['publish', 'discard'].includes(action)) return res.status(400).json({ error: 'Ação inválida.' });
+    const visibility = action === 'publish' ? 'public' : 'discarded';
+    const status = action === 'publish' ? 'approved' : 'rejected';
+    const result = await pool.query(`
+      UPDATE videos SET visibility = $1, status = $2, updated_at = NOW()
+      WHERE id = $3 AND sponsor_club_user_id = $4 AND visibility = 'sponsor_private'
+      RETURNING id, status, visibility
+    `, [visibility, status, req.params.videoId, req.userId]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Vídeo privado não encontrado para este clube.' });
+    res.json({ message: action === 'publish' ? 'Vídeo publicado para a rede.' : 'Vídeo descartado.', video: result.rows[0] });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+exports.createSponsorAd = async (req, res) => {
+  try {
+    const sub = await pool.query(`
+      SELECT id FROM subscriptions WHERE user_id = $1 AND plan_name = 'club_sponsor'
+      AND status = 'active' AND payment_status = 'approved' AND expires_at > NOW()
+      ORDER BY created_at DESC LIMIT 1
+    `, [req.userId]);
+    if (!sub.rows[0]) return res.status(403).json({ error: 'Patrocínio ainda não está ativo e aprovado.' });
+    const { image_url, title, link } = req.body;
+    if (!image_url || !link) return res.status(400).json({ error: 'Envie a imagem e o link do clube.' });
+    const item = await Carousel.create({ image_url, title: title || 'Clube patrocinador', link, sort_order: 0 });
+    res.status(201).json({ message: 'Anúncio publicado no carrossel.', item });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
