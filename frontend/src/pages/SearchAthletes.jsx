@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Filter, MapPin, X } from 'lucide-react';
 import AthleteCard from '../components/AthleteCard';
 import api from '../services/api';
@@ -26,6 +27,18 @@ const SearchAthletes = () => {
   };
   const [customPosition, setCustomPosition] = useState('');
 
+  // O esporte selecionado na seção "Esportes Suportados" vem pela URL.
+  // Atualiza o filtro sempre que o visitante escolhe outro ícone.
+  useEffect(() => {
+    const sportFromUrl = searchParams.get('sport') || '';
+    setFilters(prev => ({
+      ...prev,
+      sport: sports.includes(sportFromUrl) ? sportFromUrl : '',
+      position: ''
+    }));
+    setCustomPosition('');
+  }, [searchParams]);
+
   const fetchAthletes = useCallback(async () => {
     try {
       setLoading(true);
@@ -52,7 +65,8 @@ const SearchAthletes = () => {
   }, [fetchAthletes]);
 
   const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters(prev => ({ ...prev, [key]: value, ...(key === 'sport' ? { position: '' } : {}) }));
+    if (key === 'sport') setCustomPosition('');
   };
 
   const clearFilters = () => {
