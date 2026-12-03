@@ -6,6 +6,7 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const authRoutes = require('./routes/auth.routes');
+const passwordResetRoutes = require('./routes/password-reset.routes');
 const athleteRoutes = require('./routes/athlete.routes');
 const videoRoutes = require('./routes/video.routes');
 const scoutRoutes = require('./routes/scout.routes');
@@ -26,6 +27,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/password-reset', passwordResetRoutes);
 app.use('/api/athletes', athleteRoutes);
 app.use('/api/videos', videoRoutes);
 app.use('/api/scout', scoutRoutes);
