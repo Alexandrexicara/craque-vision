@@ -122,6 +122,16 @@ async function migrate() {
   for (const sql of tables) {
     await pool.query(sql);
   }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash VARCHAR(64) NOT NULL UNIQUE,
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id_idx ON password_reset_tokens(user_id)');
   console.log('✅ Tabelas verificadas/criadas');
   await pool.query('ALTER TABLE payments ADD COLUMN IF NOT EXISTS external_reference VARCHAR(255)');
   await pool.query('ALTER TABLE payments ADD COLUMN IF NOT EXISTS merchant_code VARCHAR(100)');
