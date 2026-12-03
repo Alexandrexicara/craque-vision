@@ -132,7 +132,7 @@ const ClubPlans = () => {
               {user?.user_type === 'athlete' ? 'Enviar vídeo' : 'Cadastrar como atleta'}
             </button>
           </div>
-          {Object.entries(plans).map(([key, plan]) => {
+          {Object.entries(plans).filter(([key]) => key !== 'scout_basic').map(([key, plan]) => {
             const Icon = planIcons[key] || Star;
             const features = planFeatures[key] || [];
             const isPopular = key === 'scout_pro';
