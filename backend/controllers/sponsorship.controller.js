@@ -85,16 +85,24 @@ exports.resolveSponsoredVideo = async (req, res) => {
 
 exports.createSponsorAd = async (req, res) => {
   try {
-    const sub = await pool.query(`
-      SELECT id FROM subscriptions WHERE user_id = $1 AND plan_name = 'club_sponsor'
-      AND status = 'active' AND payment_status = 'approved' AND expires_at > NOW()
-      ORDER BY created_at DESC LIMIT 1
-    `, [req.userId]);
-    if (!sub.rows[0]) return res.status(403).json({ error: 'Patrocínio ainda não está ativo e aprovado.' });
     const { image_url, title, link } = req.body;
     if (!image_url || !link) return res.status(400).json({ error: 'Envie a imagem e o link do clube.' });
-    const item = await Carousel.create({ image_url, title: title || 'Clube patrocinador', link, sort_order: 0 });
-    res.status(201).json({ message: 'Anúncio publicado no carrossel.', item });
+    const found = await pool.query(`
+      SELECT * FROM subscriptions WHERE user_id = $1 AND plan_name = 'club_sponsor'
+      ORDER BY created_at DESC LIMIT 1
+    `, [req.userId]);
+    const sub = found.rows[0];
+    if (!sub) return res.status(403).json({ error: 'Solicite primeiro o plano Clube Patrocinador.' });
+    const saved = await pool.query(`
+      UPDATE subscriptions SET sponsor_ad_image_url = $1, sponsor_ad_title = $2,
+        sponsor_ad_link = $3, updated_at = NOW() WHERE id = $4 RETURNING *
+    `, [image_url, title || 'Clube patrocinador', link, sub.id]);
+    if (sub.status === 'active' && sub.payment_status === 'approved' && new Date(sub.expires_at) > new Date()) {
+      const item = await Carousel.create({ image_url, title: title || 'Clube patrocinador', link, sort_order: 0 });
+      await pool.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [item.id, sub.id]);
+      return res.status(201).json({ message: 'Patrocínio ativo: banner publicado no carrossel.', item });
+    }
+    res.status(202).json({ message: 'Banner salvo. Será publicado automaticamente quando o pagamento do patrocínio for aprovado.', subscription: { id: saved.rows[0].id } });
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
 
