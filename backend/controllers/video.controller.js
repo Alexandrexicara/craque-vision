@@ -8,7 +8,7 @@ exports.getUploadQuota = async (req, res) => {
     const athlete = await Athlete.findByUserId(req.userId);
     if (!athlete) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
     const pool = require('../config/database');
-    const result = await pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public'", [athlete.id]);
+    const result = await pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public' AND COALESCE(is_sponsored_submission, FALSE) = FALSE", [athlete.id]);
     const total = result.rows[0].total;
     res.json({ total, free_remaining: Math.max(0, 50 - total), payment_required: total >= 50, price: 10 });
   } catch (error) { res.status(500).json({ error: error.message }); }
