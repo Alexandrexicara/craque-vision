@@ -2,8 +2,7 @@ const pool = require('../config/database');
 const crypto = require('crypto');
 
 const PLANS = {
-  scout_basic: { name: 'Scout Basic', amount: 97, currency: 'BRL' },
-  scout_pro: { name: 'Scout Pro', amount: 197, currency: 'BRL' },
+  scout_pro: { name: 'Olheiro', amount: 2000, currency: 'BRL' },
   elite_club: { name: 'Clube Profissional', amount: 5000, currency: 'BRL' },
   club_sponsor: { name: 'Clube Patrocinador', amount: 10000, currency: 'BRL' }
 };
