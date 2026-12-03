@@ -24,6 +24,10 @@ exports.uploadVideo = async (req, res) => {
     }
 
     const { video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
+    if (preferred_club_id) {
+      const clubCheck = await require('../config/database').query("SELECT id FROM users WHERE id = $1 AND user_type = 'club'", [preferred_club_id]);
+      if (!clubCheck.rows[0]) return res.status(400).json({ error: 'Clube de preferência inválido.' });
+    }
     const quota = await require('../config/database').query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public'", [athlete.id]);
     const freeRemaining = Math.max(0, 50 - quota.rows[0].total);
     if (freeRemaining === 0 && !payment_proof) {
@@ -62,7 +66,8 @@ exports.getMyVideos = async (req, res) => {
     }
 
     const videos = await Video.findByAthleteIdAll(athlete.id);
-    res.json(videos);
+    // O atleta acompanha o status do envio, mas não recebe acesso ao arquivo enquanto ele estiver reservado ao clube.
+    res.json(videos.map(video => video.visibility === 'sponsor_private' ? { ...video, video_url: null } : video));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
