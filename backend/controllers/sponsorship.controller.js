@@ -47,8 +47,8 @@ exports.submitSponsoredVideo = async (req, res) => {
     if (!club.rows[0]) return res.status(403).json({ error: 'Este clube não possui patrocínio ativo.' });
     const result = await pool.query(`
       INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, status,
-        visibility, sponsor_club_user_id, athlete_note)
-      VALUES ($1,$2,$3,$4,$5,$6,'pending','sponsor_private',$7,$8) RETURNING id, title, status, visibility, created_at
+        visibility, sponsor_club_user_id, athlete_note, is_sponsored_submission)
+      VALUES ($1,$2,$3,$4,$5,$6,'pending','sponsor_private',$7,$8,TRUE) RETURNING id, title, status, visibility, created_at
     `, [athlete.rows[0].id, video_url, thumbnail || null, title, type || null, description || null, sponsor_club_user_id, athlete_note || null]);
     res.status(201).json({ message: 'Vídeo enviado em privado ao clube patrocinador.', video: result.rows[0] });
   } catch (e) { res.status(500).json({ error: e.message }); }
