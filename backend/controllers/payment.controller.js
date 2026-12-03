@@ -1,4 +1,6 @@
 const Subscription = require('../models/subscription.model');
+const pool = require('../config/database');
+const Carousel = require('../models/carousel.model');
 const path = require('path');
 const fs = require('fs');
 
@@ -116,6 +118,10 @@ exports.approveSubscription = async (req, res) => {
     const subscription = await Subscription.approve(id);
     if (!subscription) {
       return res.status(404).json({ error: 'Assinatura não encontrada.' });
+    }
+    if (subscription.plan_name === 'club_sponsor' && subscription.sponsor_ad_image_url && subscription.sponsor_ad_link && !subscription.sponsor_carousel_id) {
+      const item = await Carousel.create({ image_url: subscription.sponsor_ad_image_url, title: subscription.sponsor_ad_title || 'Clube patrocinador', link: subscription.sponsor_ad_link, sort_order: 0 });
+      await pool.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [item.id, subscription.id]);
     }
     res.json({ message: 'Assinatura aprovada e ativada!', subscription });
   } catch (error) {
