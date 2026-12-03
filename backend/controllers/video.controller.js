@@ -76,6 +76,13 @@ exports.getVideoById = async (req, res) => {
       return res.status(404).json({ error: 'Vídeo não encontrado' });
     }
 
+    // Vídeos patrocinados permanecem privados até o clube destinatário publicar.
+    if (video.visibility === 'sponsor_private' &&
+        req.user?.user_type !== 'admin' &&
+        Number(video.sponsor_club_user_id) !== Number(req.userId)) {
+      return res.status(403).json({ error: 'Este vídeo é privado e pertence à caixa de entrada de outro clube.' });
+    }
+
     const likesCount = await Like.countByVideoId(id);
 
     res.json({
