@@ -3,6 +3,7 @@ import api from '../services/api';
 
 export default function ClubSponsorInbox() {
   const [videos, setVideos] = useState([]);
+  const [preferredVideos, setPreferredVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -12,7 +13,7 @@ export default function ClubSponsorInbox() {
   const [savingAd, setSavingAd] = useState(false);
 
   const load = async () => {
-    try { const r = await api.get('/sponsorship/inbox'); setVideos(r.data || []); }
+    try { const [r, p] = await Promise.all([api.get('/sponsorship/inbox'), api.get('/sponsorship/preferred-videos')]); setVideos(r.data || []); setPreferredVideos(p.data || []); }
     catch (e) { setError(e.response?.data?.error || 'Não foi possível carregar a caixa privada.'); }
     finally { setLoading(false); }
   };
@@ -60,6 +61,15 @@ export default function ClubSponsorInbox() {
         {v.athlete_note && <p className="my-3 text-gray-300">Mensagem: {v.athlete_note}</p>}
         <video controls className="w-full rounded-lg my-3" src={v.video_url} poster={v.thumbnail || undefined} />
         <div className="flex gap-3"><button onClick={()=>resolve(v.id,'publish')} className="btn-primary flex-1 rounded-lg p-2">Publicar</button><button onClick={()=>resolve(v.id,'discard')} className="btn-secondary flex-1 rounded-lg p-2">Descartar</button></div>
+      </article>)}</div>}
+    </section>
+    <section className="mt-10"><h2 className="text-xl font-semibold text-white mb-4">Vídeos públicos que escolheram seu clube ({preferredVideos.length})</h2>
+      <p className="text-sm text-gray-400 mb-4">Estes vídeos continuam no catálogo geral e também podem ser encontrados por outros clubes.</p>
+      {preferredVideos.length === 0 ? <p className="text-gray-400">Nenhum atleta indicou seu clube ainda.</p> :
+      <div className="grid gap-5 md:grid-cols-2">{preferredVideos.map(v=><article key={v.id} className="card p-5">
+        <h3 className="text-lg font-semibold text-white">{v.title}</h3><p className="text-sm text-gray-400">{v.athlete_name} · {v.sport || 'Esporte não informado'}</p>
+        {v.athlete_note && <p className="my-3 text-gray-300">Mensagem: {v.athlete_note}</p>}
+        <video controls className="w-full rounded-lg my-3" src={v.video_url} poster={v.thumbnail || undefined} />
       </article>)}</div>}
     </section>
   </div></div>;
