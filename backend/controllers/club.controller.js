@@ -3,8 +3,7 @@ const Athlete = require('../models/athlete.model');
 const User = require('../models/user.model');
 
 const PLANS = {
-  'scout_basic': { name: 'Scout Basic', price: 49 },
-  'scout_pro': { name: 'Scout Pro', price: 99 },
+  'scout_pro': { name: 'Olheiro', price: 2000 },
   'elite_club': { name: 'Clube Profissional', price: 5000 },
   'club_sponsor': { name: 'Clube Patrocinador', price: 10000 }
 };
