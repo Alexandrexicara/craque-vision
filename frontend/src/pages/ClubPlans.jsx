@@ -39,8 +39,8 @@ const ClubPlans = () => {
       alert('Planos de clube/olheiro exigem conta do tipo "Olheiro" ou "Clube". Crie uma nova conta com o tipo correto.');
       return;
     }
-    if (planKey === 'club_sponsor' && user?.user_type !== 'club') {
-      alert('O plano Clube Patrocinador é exclusivo para contas do tipo Clube.');
+    if (planKey === 'scout_pro' && user?.user_type !== 'scout') {\n      alert('O plano Olheiro é exclusivo para contas do tipo Olheiro.');\n      return;\n    }\n    if (['elite_club', 'club_sponsor'].includes(planKey) && user?.user_type !== 'club') {
+      alert('Os planos de clube são exclusivos para contas do tipo Clube.');
       return;
     }
     navigate(`/pagamento?plano=${planKey}`);
@@ -56,7 +56,7 @@ const ClubPlans = () => {
       'Suporte prioritário para olheiros'
     ],
     elite_club: [
-      'Tudo do Scout Pro',
+      'Todos os recursos do plano Olheiro',
       'Vídeos em PRIMEIRA MÃO (sem espera)',
       'Exclusividade de 24h nos vídeos',
       'Dashboard exclusivo',
