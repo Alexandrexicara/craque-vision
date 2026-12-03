@@ -4,7 +4,8 @@ const crypto = require('crypto');
 const PLANS = {
   scout_basic: { name: 'Scout Basic', amount: 97, currency: 'BRL' },
   scout_pro: { name: 'Scout Pro', amount: 197, currency: 'BRL' },
-  elite_club: { name: 'Elite Club', amount: 5000, currency: 'BRL' }
+  elite_club: { name: 'Clube Profissional', amount: 5000, currency: 'BRL' },
+  club_sponsor: { name: 'Clube Patrocinador', amount: 10000, currency: 'BRL' }
 };
 const apiPublicUrl = () => String(process.env.API_PUBLIC_URL || process.env.APP_URL || 'https://craque-vision.onrender.com').replace(/\/+$/, '');
 const frontendUrl = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\/+$/, '');
@@ -84,7 +85,13 @@ async function settleCheckout(checkout) {
     }
     if (payment.status !== 'completed') {
       await client.query("UPDATE payments SET status = 'completed', updated_at = NOW() WHERE id = $1", [payment.id]);
-      await client.query("UPDATE subscriptions SET status = 'active', payment_status = 'approved', expires_at = NOW() + INTERVAL '30 days', updated_at = NOW() WHERE payment_id = $1 AND status = 'pending_payment'", [String(checkout.id)]);
+      const activated = await client.query("UPDATE subscriptions SET status = 'active', payment_status = 'approved', expires_at = NOW() + INTERVAL '30 days', updated_at = NOW() WHERE payment_id = $1 AND status = 'pending_payment' RETURNING *", [String(checkout.id)]);
+      for (const sub of activated.rows) {
+        if (sub.plan_name === 'club_sponsor' && sub.sponsor_ad_image_url && sub.sponsor_ad_link && !sub.sponsor_carousel_id) {
+          const ad = await client.query('INSERT INTO carousel (image_url, title, link, sort_order) VALUES ($1, $2, $3, 0) RETURNING id', [sub.sponsor_ad_image_url, sub.sponsor_ad_title || 'Clube patrocinador', sub.sponsor_ad_link]);
+          await client.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [ad.rows[0].id, sub.id]);
+        }
+      }
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -98,6 +105,7 @@ exports.createSumupCheckout = async (req, res) => {
     const planKey = String(req.body.plan_name || '');
     const plan = PLANS[planKey];
     if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
+    if (planKey === 'club_sponsor' && req.user?.user_type !== 'club') return res.status(403).json({ error: 'O plano patrocinador é exclusivo para contas de clube.' });
     const merchantCode = await getMerchantCode();
     const reference = 'cv-' + crypto.randomUUID();
     const checkout = await sumup('/v0.1/checkouts', {
