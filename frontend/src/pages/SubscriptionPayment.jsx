@@ -8,15 +8,13 @@ import {
 import api from '../services/api';
 
 const PLAN_NAMES = {
-  scout_basic: 'Scout Basic',
-  scout_pro: 'Scout Pro',
+  scout_pro: 'Olheiro',
   elite_club: 'Clube Profissional',
   club_sponsor: 'Clube Patrocinador'
 };
 
 const PLAN_PRICES = {
-  scout_basic: 'R$97',
-  scout_pro: 'R$197',
+  scout_pro: 'R$2.000',
   elite_club: 'R$5.000',
   club_sponsor: 'R$10.000'
 };
@@ -25,7 +23,7 @@ const SubscriptionPayment = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const planKey = searchParams.get('plano') || 'scout_basic';
+  const planKey = searchParams.get('plano') || 'scout_pro';
 
   const [subscription, setSubscription] = useState(null);
   const [proofFile, setProofFile] = useState(null);
@@ -155,8 +153,8 @@ const SubscriptionPayment = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const planName = PLAN_NAMES[planKey] || 'Scout Basic';
-  const planPrice = PLAN_PRICES[planKey] || 'R$97';
+  const planName = PLAN_NAMES[planKey] || 'Olheiro';
+  const planPrice = PLAN_PRICES[planKey] || 'R$2.000';
 
   // Status da assinatura
   const subStatus = subscription?.status;
