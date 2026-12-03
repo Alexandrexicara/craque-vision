@@ -98,8 +98,10 @@ exports.createSponsorAd = async (req, res) => {
         sponsor_ad_link = $3, updated_at = NOW() WHERE id = $4 RETURNING *
     `, [image_url, title || 'Clube patrocinador', link, sub.id]);
     if (sub.status === 'active' && sub.payment_status === 'approved' && new Date(sub.expires_at) > new Date()) {
-      const item = await Carousel.create({ image_url, title: title || 'Clube patrocinador', link, sort_order: 0 });
-      await pool.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [item.id, sub.id]);
+      const item = sub.sponsor_carousel_id
+        ? await Carousel.update(sub.sponsor_carousel_id, { image_url, title: title || 'Clube patrocinador', link, is_active: true })
+        : await Carousel.create({ image_url, title: title || 'Clube patrocinador', link, sort_order: 0 });
+      if (!sub.sponsor_carousel_id) await pool.query('UPDATE subscriptions SET sponsor_carousel_id = $1 WHERE id = $2', [item.id, sub.id]);
       return res.status(201).json({ message: 'Patrocínio ativo: banner publicado no carrossel.', item });
     }
     res.status(202).json({ message: 'Banner salvo. Será publicado automaticamente quando o pagamento do patrocínio for aprovado.', subscription: { id: saved.rows[0].id } });
