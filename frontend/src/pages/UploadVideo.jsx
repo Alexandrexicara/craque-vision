@@ -419,7 +419,7 @@ const UploadVideo = () => {
                   <label className="block text-sm font-medium text-gray-300">Como deseja enviar?</label>
                   <select value={submissionMode} onChange={e => setSubmissionMode(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
                     <option value="paid">Envio normal — {quota?.free_remaining > 0 ? `${quota.free_remaining} envios gratuitos restantes` : "R$10,00 após a cota gratuita"}</option>
-                    <option value="sponsor" disabled={activeSponsors.length === 0}>Enviar grátis para clube patrocinador</option>
+                    <option value="sponsor" disabled={!activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
                   </select>
                   {submissionMode === 'sponsor' ? (
                     <>
