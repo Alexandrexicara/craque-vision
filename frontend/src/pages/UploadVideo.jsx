@@ -353,6 +353,7 @@ const UploadVideo = () => {
                   />
                 </div>
 
+                {submissionMode === 'paid' && <>
                 {/* COMPROVANTE PIX */}
                 <div className="bg-accent/5 border border-accent/30 rounded-xl p-4">
                   <label className="block text-sm font-medium text-accent mb-2 flex items-center gap-2">
@@ -394,6 +395,7 @@ const UploadVideo = () => {
                     className="hidden"
                   />
                 </div>
+                </>}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -419,7 +421,7 @@ const UploadVideo = () => {
                     <>
                       <select value={sponsorClubId} onChange={e => setSponsorClubId(e.target.value)} required className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
                         <option value="">Selecione o clube patrocinador</option>
-                        {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                        {activeSponsors.filter(club => club.is_sponsor).map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
                       </select>
                       <textarea value={clubNote} onChange={e => setClubNote(e.target.value)} rows={2} placeholder="Mensagem para o clube (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
                       <p className="text-sm text-emerald-300">Envio privado e gratuito. O vídeo ficará visível somente para o clube escolhido e a administração, até o clube publicar ou descartar.</p>
@@ -457,7 +459,7 @@ const UploadVideo = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-1">
+          {submissionMode === 'paid' && <div className="lg:col-span-1">
             <div className="card p-6 sticky top-24">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center">
@@ -498,7 +500,7 @@ const UploadVideo = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>
