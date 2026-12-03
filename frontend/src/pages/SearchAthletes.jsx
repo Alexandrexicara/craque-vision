@@ -5,6 +5,7 @@ import AthleteCard from '../components/AthleteCard';
 import api from '../services/api';
 
 const SearchAthletes = () => {
+  const [searchParams] = useSearchParams();
   const [athletes, setAthletes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
