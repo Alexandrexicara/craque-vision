@@ -39,7 +39,11 @@ const ClubPlans = () => {
       alert('Planos de clube/olheiro exigem conta do tipo "Olheiro" ou "Clube". Crie uma nova conta com o tipo correto.');
       return;
     }
-    if (planKey === 'scout_pro' && user?.user_type !== 'scout') {\n      alert('O plano Olheiro é exclusivo para contas do tipo Olheiro.');\n      return;\n    }\n    if (['elite_club', 'club_sponsor'].includes(planKey) && user?.user_type !== 'club') {
+    if (planKey === 'scout_pro' && user?.user_type !== 'scout') {
+      alert('O plano Olheiro é exclusivo para contas do tipo Olheiro.');
+      return;
+    }
+    if (['elite_club', 'club_sponsor'].includes(planKey) && user?.user_type !== 'club') {
       alert('Os planos de clube são exclusivos para contas do tipo Clube.');
       return;
     }
