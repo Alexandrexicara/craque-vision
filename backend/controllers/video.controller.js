@@ -3,6 +3,17 @@ const Athlete = require('../models/athlete.model');
 const Like = require('../models/like.model');
 const Subscription = require('../models/subscription.model');
 
+exports.getUploadQuota = async (req, res) => {
+  try {
+    const athlete = await Athlete.findByUserId(req.userId);
+    if (!athlete) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
+    const pool = require('../config/database');
+    const result = await pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public'", [athlete.id]);
+    const total = result.rows[0].total;
+    res.json({ total, free_remaining: Math.max(0, 50 - total), payment_required: total >= 50, price: 10 });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+};
+
 exports.uploadVideo = async (req, res) => {
   try {
     const userId = req.userId;
@@ -13,6 +24,11 @@ exports.uploadVideo = async (req, res) => {
     }
 
     const { video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
+    const quota = await require('../config/database').query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public'", [athlete.id]);
+    const freeRemaining = Math.max(0, 50 - quota.rows[0].total);
+    if (freeRemaining === 0 && !payment_proof) {
+      return res.status(400).json({ error: 'Sua cota de 50 vídeos gratuitos terminou. Anexe o comprovante PIX de R$10,00.' });
+    }
 
     const video = await Video.create({
       athlete_id: athlete.id,
@@ -27,8 +43,9 @@ exports.uploadVideo = async (req, res) => {
     });
 
     res.status(201).json({
-      message: 'Vídeo enviado com sucesso! Aguardando confirmação do pagamento pelo admin.',
-      video
+      message: freeRemaining > 0 ? 'Vídeo gratuito enviado dentro da cota de 50.' : 'Vídeo enviado com sucesso! Aguardando confirmação do pagamento pelo admin.',
+      video,
+      free_remaining: Math.max(0, freeRemaining - 1)
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
