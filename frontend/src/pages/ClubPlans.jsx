@@ -39,6 +39,10 @@ const ClubPlans = () => {
       alert('Planos de clube/olheiro exigem conta do tipo "Olheiro" ou "Clube". Crie uma nova conta com o tipo correto.');
       return;
     }
+    if (planKey === 'club_sponsor' && user?.user_type !== 'club') {
+      alert('O plano Clube Patrocinador é exclusivo para contas do tipo Clube.');
+      return;
+    }
     navigate(`/pagamento?plano=${planKey}`);
   };
 
