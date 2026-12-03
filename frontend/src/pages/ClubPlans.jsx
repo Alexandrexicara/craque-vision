@@ -67,13 +67,22 @@ const ClubPlans = () => {
       'API de integração',
       'Gerente de conta dedicado',
       'Suporte 24/7'
+    ],
+    club_sponsor: [
+      'Todos os recursos do Clube Profissional',
+      'Recebimento gratuito de vídeos enviados por atletas',
+      'Caixa de entrada privada e exclusiva do clube',
+      'Decida publicar ou descartar cada vídeo',
+      'Banner publicado no carrossel após ativação',
+      'Link direto para o site oficial do clube'
     ]
   };
 
   const planIcons = {
     scout_basic: Search,
     scout_pro: Star,
-    elite_club: Crown
+    elite_club: Crown,
+    club_sponsor: Shield
   };
 
   if (loading) {
@@ -100,7 +109,7 @@ const ClubPlans = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 max-w-7xl mx-auto">
           {Object.entries(plans).map(([key, plan]) => {
             const Icon = planIcons[key] || Star;
             const features = planFeatures[key] || [];
@@ -128,7 +137,7 @@ const ClubPlans = () => {
                   <h3 className="text-2xl font-bold text-white mb-2">{plan.name}</h3>
                   <div className="flex items-baseline justify-center gap-1">
                     <span className="text-4xl font-bold text-accent">
-                      {key === 'elite_club' ? 'R$5.000' : key === 'scout_pro' ? 'R$197' : 'R$97'}
+                      {key === 'club_sponsor' ? 'R$10.000' : key === 'elite_club' ? 'R$5.000' : key === 'scout_pro' ? 'R$197' : 'R$97'}
                     </span>
                     <span className="text-gray-400">/mês</span>
                   </div>
