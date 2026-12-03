@@ -4,10 +4,13 @@ const Carousel = require('../models/carousel.model');
 exports.getActiveSponsors = async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT DISTINCT u.id, u.name
-      FROM subscriptions s JOIN users u ON u.id = s.user_id
-      WHERE u.user_type = 'club' AND s.plan_name = 'club_sponsor'
-        AND s.status = 'active' AND s.payment_status = 'approved' AND s.expires_at > NOW()
+      SELECT u.id, u.name,
+        EXISTS (
+          SELECT 1 FROM subscriptions s WHERE s.user_id = u.id
+            AND s.plan_name = 'club_sponsor' AND s.status = 'active'
+            AND s.payment_status = 'approved' AND s.expires_at > NOW()
+        ) AS is_sponsor
+      FROM users u WHERE u.user_type = 'club'
       ORDER BY u.name
     `);
     res.json(result.rows);
