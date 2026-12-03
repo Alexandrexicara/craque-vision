@@ -130,7 +130,7 @@ const Home = () => {
             {sports.map((sport) => (
               <Link 
                 key={sport.name}
-                to={`/buscar?sport=${sport.name}`}
+                to={`/buscar?sport=${encodeURIComponent(sport.name)}`}
                 className="card p-6 text-center hover:border-accent/50 transition-colors group"
               >
                 <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">
