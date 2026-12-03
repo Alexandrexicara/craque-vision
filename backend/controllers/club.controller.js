@@ -24,6 +24,12 @@ exports.subscribe = async (req, res) => {
     if (!PLANS[plan_name]) {
       return res.status(400).json({ error: 'Plano inválido' });
     }
+    if (plan_name === 'scout_pro' && req.user?.user_type !== 'scout') {
+      return res.status(403).json({ error: 'O plano Olheiro é exclusivo para contas de olheiro.' });
+    }
+    if (['elite_club', 'club_sponsor'].includes(plan_name) && req.user?.user_type !== 'club') {
+      return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
+    }
 
     const subscription = await Subscription.create({
       user_id: userId,
