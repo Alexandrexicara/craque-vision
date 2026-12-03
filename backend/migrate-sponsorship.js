@@ -8,6 +8,7 @@ async function migrateSponsorship() {
       ADD COLUMN IF NOT EXISTS preferred_club_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       ADD COLUMN IF NOT EXISTS athlete_note TEXT
   `);
+  await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS sponsor_ad_image_url TEXT, ADD COLUMN IF NOT EXISTS sponsor_ad_title VARCHAR(255), ADD COLUMN IF NOT EXISTS sponsor_ad_link VARCHAR(500), ADD COLUMN IF NOT EXISTS sponsor_carousel_id INTEGER`);
   await pool.query("CREATE INDEX IF NOT EXISTS videos_sponsor_inbox_idx ON videos(sponsor_club_user_id, visibility, created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS videos_preferred_club_idx ON videos(preferred_club_id) WHERE preferred_club_id IS NOT NULL");
 }
