@@ -42,8 +42,11 @@ exports.createSubscriptionPayment = async (req, res) => {
       return res.status(400).json({ error: 'Plano inválido' });
     }
 
-    if (plan_name === 'club_sponsor' && req.user?.user_type !== 'club') {
-      return res.status(403).json({ error: 'O plano patrocinador é exclusivo para contas de clube.' });
+    if (plan_name === 'scout_pro' && req.user?.user_type !== 'scout') {
+      return res.status(403).json({ error: 'O plano Olheiro é exclusivo para contas de olheiro.' });
+    }
+    if (['elite_club', 'club_sponsor'].includes(plan_name) && req.user?.user_type !== 'club') {
+      return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
     }
 
     const plan = SUBSCRIPTION_PLANS[plan_name];
