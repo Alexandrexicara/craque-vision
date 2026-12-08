@@ -8,6 +8,18 @@ const welcome = {
   content: 'Fala, craque! ⚽ Sou o mascote do Craque Vision. Pode falar comigo pelo microfone ou escrever sua dúvida. Estou aqui para ajudar!'
 };
 
+function cleanSpeechText(value = '') {
+  return String(value)
+    .replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, '$1')
+    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
+    .replace(/https?:\\/\\/\\S+/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[*_~\\x60#>|]/g, ' ')
+    .replace(/^\\s*[-+•]\\s+/gm, '')
+    .replace(/[\\p{Extended_Pictographic}\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]/gu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
 function FootballerMascot() {
   return (
     <svg className="cv-mascot-art" viewBox="0 0 160 190" role="img" aria-label="Robô jogador de futebol do Craque Vision">
@@ -66,7 +78,9 @@ export default function FootballAssistant() {
   const speak = useCallback((text) => {
     if (!voiceEnabledRef.current || !('speechSynthesis' in window) || !text) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const spokenText = cleanSpeechText(text);
+    if (!spokenText) return;
+    const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'pt-BR';
     utterance.rate = 1;
     utterance.pitch = 1;
