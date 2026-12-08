@@ -10,30 +10,38 @@ const welcome = {
 
 function FootballerMascot() {
   return (
-    <svg className="cv-mascot-art" viewBox="0 0 120 144" role="img" aria-label="Mascote jogador de futebol do Craque Vision">
-      <ellipse cx="61" cy="137" rx="35" ry="5" fill="rgba(0,0,0,.24)" />
-      <path d="M39 83 L34 119 L48 122 L58 94 L69 122 L84 119 L78 82Z" fill="#202735" stroke="#111827" strokeWidth="2" />
-      <path d="M35 115 L49 116 L48 130 L31 132 Q26 131 29 126Z" fill="#f4f5f7" stroke="#17202c" strokeWidth="2" />
-      <path d="M68 115 L83 114 L91 127 Q93 132 87 133 L69 130Z" fill="#f4f5f7" stroke="#17202c" strokeWidth="2" />
-      <path d="M28 128 L49 128 L53 135 L26 137 Q20 136 23 132Z" fill="#ff7a1a" stroke="#111827" strokeWidth="2" />
-      <path d="M71 127 L90 128 L99 134 Q101 138 94 138 L69 136Z" fill="#ff7a1a" stroke="#111827" strokeWidth="2" />
-      <path d="M31 49 Q30 42 39 39 L80 39 Q90 43 88 53 L81 91 Q59 100 36 90Z" fill="#0b9b65" stroke="#073e35" strokeWidth="3" />
-      <path d="M53 42 L61 52 L69 42 L66 91 L57 91Z" fill="#f4f5f7" opacity=".95" />
-      <path d="M38 51 L24 66 L31 73 L44 61 M83 51 L96 65 L89 73 L77 61" fill="none" stroke="#e8b58b" strokeWidth="9" strokeLinecap="round" />
-      <path d="M49 40 Q60 48 72 40 L68 34 L52 34Z" fill="#e8b58b" />
-      <ellipse cx="60" cy="25" rx="21" ry="23" fill="#e8b58b" stroke="#9c6040" strokeWidth="1.5" />
-      <path d="M39 25 Q36 2 60 3 Q83 2 82 26 L76 17 Q62 22 43 16Z" fill="#202735" />
-      <path d="M44 29 Q49 25 54 29 M66 29 Q72 25 77 29" fill="none" stroke="#202735" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="50" cy="32" r="2" fill="#202735" /><circle cx="70" cy="32" r="2" fill="#202735" />
-      <path d="M54 40 Q61 45 68 39" fill="none" stroke="#8b4538" strokeWidth="2" strokeLinecap="round" />
-      <path d="M43 13 Q59 5 77 13" fill="none" stroke="#ff7a1a" strokeWidth="5" strokeLinecap="round" />
-      <path d="M44 68 L51 74 L44 80 M77 68 L70 74 L77 80" fill="none" stroke="#ff7a1a" strokeWidth="3" />
-      <text x="60" y="65" textAnchor="middle" fontSize="8" fontWeight="900" fill="white">CV</text>
-      <g className="cv-mascot-ball">
-        <circle cx="101" cy="111" r="12" fill="#fff" stroke="#18202c" strokeWidth="2" />
-        <path d="M97 101 L104 102 L108 108 L103 114 L96 112 L93 106Z" fill="#18202c" />
-        <path d="M101 99 L101 92 M111 111 L117 113 M91 116 L87 121" stroke="#18202c" strokeWidth="1.5" />
+    <svg className="cv-mascot-art" viewBox="0 0 160 190" role="img" aria-label="Robô jogador de futebol do Craque Vision">
+      <defs>
+        <linearGradient id="cv-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f5f7fa"/><stop offset=".48" stopColor="#64748b"/><stop offset="1" stopColor="#202938"/></linearGradient>
+        <linearGradient id="cv-suit" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#253244"/><stop offset="1" stopColor="#080e18"/></linearGradient>
+        <linearGradient id="cv-visor" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#142d2b"/><stop offset="1" stopColor="#020609"/></linearGradient>
+      </defs>
+      <ellipse cx="78" cy="183" rx="58" ry="5" fill="#000" opacity=".28"/>
+      <g stroke="#111827" strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M48 115L43 151L57 158L72 128L85 158L101 151L96 113Z" fill="url(#cv-suit)"/>
+        <path d="M43 146L59 151L55 169L39 168Z" fill="#111827"/><path d="M84 151L101 145L108 165L92 170Z" fill="#111827"/>
+        <path d="M38 162L57 164L64 174L34 178Q26 177 29 170Z" fill="#101722"/>
+        <path d="M91 164L108 160L126 171Q130 178 120 179L91 177Z" fill="#101722"/>
+        <path d="M35 171L62 171L65 176L35 180L27 177Z" fill="#9cff00" stroke="#ff7a1a" strokeWidth="1.5"/>
+        <path d="M94 171L121 170L130 176L122 181L93 178Z" fill="#9cff00" stroke="#ff7a1a" strokeWidth="1.5"/>
+        <path d="M45 69L30 88L21 112L31 118L49 97L55 83Z" fill="url(#cv-metal)"/>
+        <path d="M108 69L124 87L138 103L130 112L111 96L101 82Z" fill="url(#cv-metal)"/>
+        <path d="M18 108L29 112L31 125L21 130L12 121Z" fill="url(#cv-metal)"/>
+        <path d="M130 104L142 99L150 109L144 121L132 118Z" fill="url(#cv-metal)"/>
+        <path d="M43 69Q78 55 112 69L119 119Q78 135 37 118Z" fill="url(#cv-suit)"/>
+        <path d="M51 78L78 91L104 78L99 119L78 125L56 118Z" fill="#111e2c"/>
+        <path d="M59 82L78 91L96 82" fill="none" stroke="#9cff00" strokeWidth="4"/>
+        <path d="M69 97L78 104L87 97" fill="none" stroke="#ff7a1a" strokeWidth="3"/>
+        <path d="M39 18Q42 3 78 4Q115 4 119 20L115 58Q111 76 78 78Q45 76 41 58Z" fill="url(#cv-metal)"/>
+        <path d="M47 25Q78 13 111 25L108 53Q78 67 49 53Z" fill="url(#cv-visor)" stroke="#111827" strokeWidth="3"/>
+        <path d="M58 39Q65 30 72 39M84 39Q92 30 99 39" fill="none" stroke="#9cff00" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M68 49Q78 57 89 49" fill="none" stroke="#9cff00" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M42 31L32 38L35 54L45 58M114 31L124 38L121 54L111 58" fill="none" stroke="#ff7a1a" strokeWidth="5"/>
+        <path d="M59 7L78 1L98 7" fill="none" stroke="#9cff00" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M58 116L78 127L99 116" fill="none" stroke="#ff7a1a" strokeWidth="3"/>
       </g>
+      <g className="cv-mascot-ball"><circle cx="136" cy="143" r="17" fill="#f8fafc" stroke="#111827" strokeWidth="2.5"/><path d="M131 130L141 130L147 139L140 148L130 145L126 137Z" fill="#111827"/><path d="M119 143L124 143M147 151L151 156M132 159L130 164" stroke="#111827" strokeWidth="2"/></g>
+      <path d="M22 91L29 84L34 91" fill="none" stroke="#9cff00" strokeWidth="3" strokeLinecap="round"/>
     </svg>
   );
 }
@@ -181,7 +189,6 @@ export default function FootballAssistant() {
         </button>
       )}
       <button className={`cv-mascot-launcher ${open ? 'cv-mascot-open' : ''}`} type="button" onClick={() => { setOpen(value => !value); setMinimized(false); }} aria-label={open ? 'Fechar assistente' : 'Abrir assistente Craque Vision'}>
-        <span className="cv-mascot-speech">{open ? 'Até já!' : 'Fale comigo!'} <b>⚽</b></span>
         <FootballerMascot />
       </button>
     </div>
