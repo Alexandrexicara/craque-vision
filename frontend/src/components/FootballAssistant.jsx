@@ -81,7 +81,11 @@ export default function FootballAssistant() {
   useEffect(() => { voiceEnabledRef.current = voiceEnabled; }, [voiceEnabled]);
 
   const speak = useCallback((text) => {
-    if (!voiceEnabledRef.current || !('speechSynthesis' in window) || !text) return;
+    if (!voiceEnabledRef.current || !('speechSynthesis' in window) || !text) {
+      processingRef.current = false;
+      if (voiceModeActiveRef.current) restartRecognitionRef.current?.();
+      return;
+    }
     window.speechSynthesis.cancel();
     const spokenText = cleanSpeechText(text);
     if (!spokenText) return;
@@ -134,8 +138,10 @@ export default function FootballAssistant() {
       setVoiceStatus(voiceEnabledRef.current ? 'Respondendo por voz' : 'Resposta enviada');
       speak(answer);
     } catch (err) {
+      processingRef.current = false;
       setError(err.response?.data?.error || 'Não consegui conectar ao atendimento. Tente novamente em instantes.');
       setVoiceStatus('');
+      if (voiceModeActiveRef.current) restartRecognitionRef.current?.();
     } finally {
       setSending(false);
     }
