@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, X, Send, Sparkles, Minus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { MessageCircle, X, Send, Sparkles, Minus, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import api from '../services/api';
 import './FootballAssistant.css';
 
 const welcome = {
   role: 'assistant',
-  content: 'Fala, craque! ⚽ Sou o mascote do Craque Vision. Posso ajudar com cadastro, atletas, vídeos, clubes, olheiros, planos e como usar a plataforma. Qual é a sua dúvida?'
+  content: 'Fala, craque! ⚽ Sou o mascote do Craque Vision. Pode falar comigo pelo microfone ou escrever sua dúvida. Estou aqui para ajudar!'
 };
 
 function FootballerMascot() {
@@ -45,8 +45,25 @@ export default function FootballAssistant() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceStatus, setVoiceStatus] = useState('');
   const listRef = useRef(null);
   const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const voiceEnabledRef = useRef(true);
+
+  useEffect(() => { voiceEnabledRef.current = voiceEnabled; }, [voiceEnabled]);
+
+  const speak = useCallback((text) => {
+    if (!voiceEnabledRef.current || !('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  }, []);
 
   useEffect(() => {
     if (open && !minimized) {
@@ -55,6 +72,11 @@ export default function FootballAssistant() {
     }
   }, [messages, open, minimized]);
 
+  useEffect(() => () => {
+    recognitionRef.current?.stop();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
+
   async function sendMessage(text = draft) {
     const question = text.trim();
     if (!question || sending) return;
@@ -62,20 +84,60 @@ export default function FootballAssistant() {
     setMessages(nextMessages);
     setDraft('');
     setError('');
+    setVoiceStatus('Pensando na resposta...');
     setSending(true);
     try {
       const response = await api.post('/assistant/chat', {
-        messages: nextMessages.slice(-12).map(({ role, content }) => ({ role, content }))
+        messages: nextMessages.slice(-16).map(({ role, content }) => ({ role, content }))
       });
-      setMessages(current => [...current, {
-        role: 'assistant',
-        content: response.data?.reply || 'Não consegui formular uma resposta agora. Pode tentar novamente?'
-      }]);
+      const answer = response.data?.reply || 'Não consegui formular uma resposta agora. Pode repetir?';
+      setMessages(current => [...current, { role: 'assistant', content: answer }]);
+      setVoiceStatus(voiceEnabledRef.current ? 'Respondendo por voz' : 'Resposta enviada');
+      speak(answer);
     } catch (err) {
       setError(err.response?.data?.error || 'Não consegui conectar ao atendimento. Tente novamente em instantes.');
+      setVoiceStatus('');
     } finally {
       setSending(false);
     }
+  }
+
+  function startListening() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError('O reconhecimento de voz não está disponível neste navegador. Você ainda pode escrever sua pergunta.');
+      return;
+    }
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    setError('');
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'pt-BR';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => { setListening(true); setVoiceStatus('Estou ouvindo... fale sua pergunta'); };
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setDraft(transcript);
+        setVoiceStatus('Entendi. Enviando sua pergunta...');
+        sendMessage(transcript);
+      }
+    };
+    recognition.onerror = (event) => {
+      setListening(false);
+      setVoiceStatus('');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') setError('Permita o acesso ao microfone nas configurações do navegador para conversar por voz.');
+      else if (event.error !== 'no-speech' && event.error !== 'aborted') setError('Não consegui ouvir. Toque no microfone e tente novamente.');
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    try { recognition.start(); }
+    catch { setListening(false); setError('Não foi possível iniciar o microfone. Tente novamente.'); }
   }
 
   function handleSubmit(event) {
@@ -86,37 +148,31 @@ export default function FootballAssistant() {
   return (
     <div className="cv-assistant-root">
       {open && !minimized && (
-        <section className="cv-chat-panel" aria-label="Atendimento Craque Vision">
+        <section className="cv-chat-panel" aria-label="Conversa por voz com o Craque Vision">
           <header className="cv-chat-header">
             <div className="cv-chat-avatar"><FootballerMascot /></div>
             <div className="cv-chat-heading">
               <strong>Craque Vision</strong>
-              <span><i /> Assistente virtual</span>
+              <span><i /> {listening ? 'Estou ouvindo você' : 'Converse comigo por voz'}</span>
             </div>
-            <button className="cv-chat-icon-button" type="button" onClick={() => setMinimized(true)} aria-label="Minimizar chat"><Minus size={19} /></button>
-            <button className="cv-chat-icon-button" type="button" onClick={() => { setOpen(false); setMinimized(false); }} aria-label="Fechar chat"><X size={19} /></button>
+            <button className="cv-chat-icon-button" type="button" onClick={() => { setVoiceEnabled(value => !value); if (voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }} aria-label={voiceEnabled ? 'Desativar voz' : 'Ativar voz'} title={voiceEnabled ? 'Desativar voz' : 'Ativar voz'}>{voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+            <button className="cv-chat-icon-button" type="button" onClick={() => setMinimized(true)} aria-label="Minimizar conversa"><Minus size={18} /></button>
+            <button className="cv-chat-icon-button" type="button" onClick={() => { setOpen(false); setMinimized(false); recognitionRef.current?.stop(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }} aria-label="Fechar conversa"><X size={18} /></button>
           </header>
           <div className="cv-chat-messages" ref={listRef} aria-live="polite">
             {messages.map((message, index) => (
-              <div className={`cv-chat-message cv-chat-${message.role}`} key={index}>
-                {message.content}
-              </div>
+              <div className={`cv-chat-message cv-chat-${message.role}`} key={index}>{message.content}</div>
             ))}
             {sending && <div className="cv-chat-message cv-chat-assistant cv-chat-typing"><span /><span /><span /></div>}
             {error && <p className="cv-chat-error">{error}</p>}
           </div>
-          {messages.length === 1 && (
-            <div className="cv-chat-suggestions">
-              {['Como faço meu cadastro?', 'Como um clube encontra atletas?', 'Como funciona o envio de vídeos?'].map(item => (
-                <button type="button" key={item} onClick={() => sendMessage(item)}>{item}</button>
-              ))}
-            </div>
-          )}
+          <div className="cv-chat-voice-status" aria-live="polite">{voiceStatus || 'Toque no microfone e fale normalmente'}</div>
           <form className="cv-chat-compose" onSubmit={handleSubmit}>
-            <input ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Digite sua dúvida..." maxLength={1200} aria-label="Sua mensagem" />
-            <button type="submit" disabled={!draft.trim() || sending} aria-label="Enviar mensagem"><Send size={18} /></button>
+            <button className={`cv-chat-mic ${listening ? 'is-listening' : ''}`} type="button" onClick={startListening} disabled={sending} aria-label={listening ? 'Parar de ouvir' : 'Falar com o assistente'} title="Falar com o assistente">{listening ? <MicOff size={19} /> : <Mic size={19} />}</button>
+            <input ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ou escreva aqui..." maxLength={1200} aria-label="Escreva sua mensagem" />
+            <button className="cv-chat-send" type="submit" disabled={!draft.trim() || sending} aria-label="Enviar mensagem"><Send size={17} /></button>
           </form>
-          <div className="cv-chat-footnote"><Sparkles size={12} /> Atendimento virtual do Craque Vision</div>
+          <div className="cv-chat-footnote"><Sparkles size={12} /> Pode falar; eu respondo em voz alta</div>
         </section>
       )}
       {open && minimized && (
