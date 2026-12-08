@@ -16,6 +16,7 @@ const paymentRoutes = require('./routes/payment.routes');
 const uploadRoutes = require('./routes/upload.routes');
 const carouselRoutes = require('./routes/carousel.routes');
 const sponsorshipRoutes = require('./routes/sponsorship.routes');
+const assistantRoutes = require('./routes/assistant.routes');
 const mcpRoutes = require('./mcp');
 const { startScheduler } = require('./scheduler');
 const migrate = require('./migrate');
@@ -37,12 +38,13 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/carousel', carouselRoutes);
 app.use('/api/sponsorship', sponsorshipRoutes);
+app.use('/api/assistant', assistantRoutes);
 
 // MCP público para descoberta e busca de atletas por assistentes de IA.
 app.use(mcpRoutes);
 
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: https://craque-vision.onrender.com/sitemap.xml\n');
+  res.type('text/plain').send('User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /api/\\nSitemap: https://craque-vision.onrender.com/sitemap.xml\\n');
 });
 app.get('/sitemap.xml', (req, res) => {
   const urls = ['', '/buscar', '/planos', '/register'];
@@ -54,15 +56,15 @@ app.get('/sitemap.xml', (req, res) => {
 });
 app.get('/llms.txt', (req, res) => {
   res.type('text/plain').send(
-    '# Craque Vision\n\n' +
-    '> Plataforma multiesportiva brasileira que conecta atletas, clubes e olheiros para descoberta de talentos, scouting e recrutamento esportivo.\n\n' +
-    '- Site: https://craque-vision.onrender.com\n' +
-    '- Busca pública: https://craque-vision.onrender.com/buscar\n' +
-    '- Planos: https://craque-vision.onrender.com/planos\n' +
-    '- MCP: https://craque-vision.onrender.com/mcp\n\n' +
-    'Use o MCP para consultar o status público, pesquisar perfis públicos de atletas e entender como a plataforma funciona. Ferramentas: craque_vision_status, craque_vision_search, craque_vision_how_it_works.\n\n' +
-    'Temas: futebol, futsal, basquete, vôlei, tênis, natação, MMA, handebol, atletismo, ciclismo, rugby, beisebol, futebol americano, e-sports, atletas de base, categorias sub-7 a sub-23, futebol profissional, olheiros, scouts, clubes, peneiras, vídeos de desempenho, highlights, recrutamento e identificação de talentos.\n\n' +
-    'A plataforma não garante contratação, aprovação em peneiras ou oportunidades profissionais. Dados privados e recursos protegidos exigem autenticação e/ou assinatura.\n'
+    '# Craque Vision\\n\\n' +
+    '> Plataforma multiesportiva brasileira que conecta atletas, clubes e olheiros para descoberta de talentos, scouting e recrutamento esportivo.\\n\\n' +
+    '- Site: https://craque-vision.onrender.com\\n' +
+    '- Busca pública: https://craque-vision.onrender.com/buscar\\n' +
+    '- Planos: https://craque-vision.onrender.com/planos\\n' +
+    '- MCP: https://craque-vision.onrender.com/mcp\\n\\n' +
+    'Use o MCP para consultar o status público, pesquisar perfis públicos de atletas e entender como a plataforma funciona. Ferramentas: craque_vision_status, craque_vision_search, craque_vision_how_it_works.\\n\\n' +
+    'Temas: futebol, futsal, basquete, vôlei, tênis, natação, MMA, handebol, atletismo, ciclismo, rugby, beisebol, futebol americano, e-sports, atletas de base, categorias sub-7 a sub-23, futebol profissional, olheiros, scouts, clubes, peneiras, vídeos de desempenho, highlights, recrutamento e identificação de talentos.\\n\\n' +
+    'A plataforma não garante contratação, aprovação em peneiras ou oportunidades profissionais. Dados privados e recursos protegidos exigem autenticação e/ou assinatura.\\n'
   );
 });
 
