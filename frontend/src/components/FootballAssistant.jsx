@@ -73,6 +73,10 @@ export default function FootballAssistant() {
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
   const voiceEnabledRef = useRef(true);
+  const voiceModeActiveRef = useRef(false);
+  const speakingRef = useRef(false);
+  const processingRef = useRef(false);
+  const restartRecognitionRef = useRef(null);
 
   useEffect(() => { voiceEnabledRef.current = voiceEnabled; }, [voiceEnabled]);
 
@@ -85,6 +89,17 @@ export default function FootballAssistant() {
     utterance.lang = 'pt-BR';
     utterance.rate = 1;
     utterance.pitch = 1;
+    utterance.onstart = () => { speakingRef.current = true; recognitionRef.current?.stop(); };
+    utterance.onend = () => {
+      speakingRef.current = false;
+      processingRef.current = false;
+      if (voiceModeActiveRef.current) restartRecognitionRef.current?.();
+    };
+    utterance.onerror = () => {
+      speakingRef.current = false;
+      processingRef.current = false;
+      if (voiceModeActiveRef.current) restartRecognitionRef.current?.();
+    };
     window.speechSynthesis.speak(utterance);
   }, []);
 
@@ -96,6 +111,7 @@ export default function FootballAssistant() {
   }, [messages, open, minimized]);
 
   useEffect(() => () => {
+    voiceModeActiveRef.current = false;
     recognitionRef.current?.stop();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }, []);
@@ -125,42 +141,84 @@ export default function FootballAssistant() {
     }
   }
 
-  function startListening() {
+  function startRecognition() {
+    if (!voiceModeActiveRef.current || speakingRef.current || processingRef.current) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
+      voiceModeActiveRef.current = false;
+      setListening(false);
       setError('O reconhecimento de voz não está disponível neste navegador. Você ainda pode escrever sua pergunta.');
       return;
     }
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
-    setError('');
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     const recognition = new SpeechRecognition();
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    recognition.onstart = () => { setListening(true); setVoiceStatus('Estou ouvindo... fale sua pergunta'); };
+    recognition.onstart = () => {
+      setListening(true);
+      setVoiceStatus('Estou ouvindo... pode falar');
+    };
     recognition.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) {
+      if (transcript && voiceModeActiveRef.current) {
+        processingRef.current = true;
         setDraft(transcript);
-        setVoiceStatus('Entendi. Enviando sua pergunta...');
+        setVoiceStatus('Entendi. Preparando a resposta...');
         sendMessage(transcript);
       }
     };
     recognition.onerror = (event) => {
       setListening(false);
-      setVoiceStatus('');
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') setError('Permita o acesso ao microfone nas configurações do navegador para conversar por voz.');
-      else if (event.error !== 'no-speech' && event.error !== 'aborted') setError('Não consegui ouvir. Toque no microfone e tente novamente.');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        voiceModeActiveRef.current = false;
+        setListening(false);
+        setVoiceStatus('');
+        setError('Permita o acesso ao microfone nas configurações do navegador para conversar por voz.');
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        setVoiceStatus('Tive uma falha momentânea no microfone. Tentando novamente...');
+      }
     };
-    recognition.onend = () => setListening(false);
+    recognition.onend = () => {
+      setListening(false);
+      if (voiceModeActiveRef.current && !speakingRef.current && !processingRef.current) {
+        window.setTimeout(() => restartRecognitionRef.current?.(), 350);
+      }
+    };
     recognitionRef.current = recognition;
-    try { recognition.start(); }
-    catch { setListening(false); setError('Não foi possível iniciar o microfone. Tente novamente.'); }
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      if (voiceModeActiveRef.current) {
+        window.setTimeout(() => restartRecognitionRef.current?.(), 700);
+      }
+    }
+  }
+
+  restartRecognitionRef.current = startRecognition;
+
+  function startListening() {
+    if (voiceModeActiveRef.current) {
+      voiceModeActiveRef.current = false;
+      processingRef.current = false;
+      speakingRef.current = false;
+      recognitionRef.current?.stop();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setListening(false);
+      setVoiceStatus('Conversa por voz desligada');
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError('O reconhecimento de voz não está disponível neste navegador. Você ainda pode escrever sua pergunta.');
+      return;
+    }
+    setError('');
+    voiceModeActiveRef.current = true;
+    processingRef.current = false;
+    setVoiceStatus('Ativando conversa contínua...');
+    startRecognition();
   }
 
   function handleSubmit(event) {
@@ -178,9 +236,9 @@ export default function FootballAssistant() {
               <strong>Craque Vision</strong>
               <span><i /> {listening ? 'Estou ouvindo você' : 'Converse comigo por voz'}</span>
             </div>
-            <button className="cv-chat-icon-button" type="button" onClick={() => { setVoiceEnabled(value => !value); if (voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }} aria-label={voiceEnabled ? 'Desativar voz' : 'Ativar voz'} title={voiceEnabled ? 'Desativar voz' : 'Ativar voz'}>{voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+            <button className="cv-chat-icon-button" type="button" onClick={() => { setVoiceEnabled(value => !value); if (voiceEnabled && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); speakingRef.current = false; processingRef.current = false; if (voiceModeActiveRef.current) restartRecognitionRef.current?.(); } }} aria-label={voiceEnabled ? 'Desativar voz' : 'Ativar voz'} title={voiceEnabled ? 'Desativar voz' : 'Ativar voz'}>{voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
             <button className="cv-chat-icon-button" type="button" onClick={() => setMinimized(true)} aria-label="Minimizar conversa"><Minus size={18} /></button>
-            <button className="cv-chat-icon-button" type="button" onClick={() => { setOpen(false); setMinimized(false); recognitionRef.current?.stop(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }} aria-label="Fechar conversa"><X size={18} /></button>
+            <button className="cv-chat-icon-button" type="button" onClick={() => { setOpen(false); setMinimized(false); voiceModeActiveRef.current = false; processingRef.current = false; speakingRef.current = false; recognitionRef.current?.stop(); setListening(false); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }} aria-label="Fechar conversa"><X size={18} /></button>
           </header>
           <div className="cv-chat-messages" ref={listRef} aria-live="polite">
             {messages.map((message, index) => (
@@ -191,7 +249,7 @@ export default function FootballAssistant() {
           </div>
           <div className="cv-chat-voice-status" aria-live="polite">{voiceStatus || 'Toque no microfone e fale normalmente'}</div>
           <form className="cv-chat-compose" onSubmit={handleSubmit}>
-            <button className={`cv-chat-mic ${listening ? 'is-listening' : ''}`} type="button" onClick={startListening} disabled={sending} aria-label={listening ? 'Parar de ouvir' : 'Falar com o assistente'} title="Falar com o assistente">{listening ? <MicOff size={19} /> : <Mic size={19} />}</button>
+            <button className={`cv-chat-mic ${voiceModeActiveRef.current ? 'is-listening' : ''}`} type="button" onClick={startListening} aria-label={voiceModeActiveRef.current ? 'Desligar conversa contínua' : 'Ativar conversa contínua'} title={voiceModeActiveRef.current ? 'Desligar conversa contínua' : 'Ativar conversa contínua'}>{voiceModeActiveRef.current ? <MicOff size={19} /> : <Mic size={19} />}</button>
             <input ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ou escreva aqui..." maxLength={1200} aria-label="Escreva sua mensagem" />
             <button className="cv-chat-send" type="submit" disabled={!draft.trim() || sending} aria-label="Enviar mensagem"><Send size={17} /></button>
           </form>
