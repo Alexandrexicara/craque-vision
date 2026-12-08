@@ -10,16 +10,17 @@ const welcome = {
 
 function cleanSpeechText(value = '') {
   return String(value)
-    .replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, '$1')
-    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
-    .replace(/https?:\\/\\/\\S+/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/[*_~\\x60#>|]/g, ' ')
-    .replace(/^\\s*[-+•]\\s+/gm, '')
-    .replace(/[\\p{Extended_Pictographic}\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]/gu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[*_~\x60#>|]/g, ' ')
+    .replace(/^\s*[-+•]\s+/gm, '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
+
 function FootballerMascot() {
   return (
     <svg className="cv-mascot-art" viewBox="0 0 160 190" role="img" aria-label="Robô jogador de futebol do Craque Vision">
