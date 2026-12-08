@@ -20,6 +20,7 @@ import ClubSponsorInbox from './pages/ClubSponsorInbox';
 import Contact from './pages/Contact';
 import CarouselBanner from './components/CarouselBanner';
 import PrivateRoute from './components/PrivateRoute';
+import FootballAssistant from './components/FootballAssistant';
 
 console.log('✅ App.jsx carregado com sucesso');
 
@@ -47,7 +48,6 @@ function App() {
                     <SubscriptionPayment />
                   </PrivateRoute>
                 } />
-                
                 <Route path="/dashboard" element={
                   <PrivateRoute allowedTypes={['athlete']}>
                     <AthleteDashboard />
@@ -76,6 +76,7 @@ function App() {
             <CarouselBanner />
             <Footer />
           </div>
+          <FootballAssistant />
         </BrowserRouter>
       </AuthProvider>
     </ErrorBoundary>
