@@ -156,7 +156,7 @@ export default function ExclusiveClubSetup() {
             <div className="rounded-lg border border-gray-700 bg-primary-dark/50 p-4">
               <p className="text-gray-400 text-sm">Manutenção mensal — Mercado Pago</p>
               <p className="text-white text-2xl font-bold">R$ {Number(billing.maintenance.amount).toLocaleString('pt-BR', {minimumFractionDigits:2})}/mês</p>
-              <p className="text-sm text-gray-300 mt-1">Situação: {billing.maintenance.status === 'authorized' ? 'Assinatura autorizada' : billing.maintenance.status === 'paused' ? 'Pausada' : billing.maintenance.status === 'cancelled' ? 'Cancelada' : 'Aguardando autorização'}</p>
+              <p className="text-sm text-gray-300 mt-1">Situação: {billing.maintenance.overdue ? 'Cobrança em atraso — prazo de regularização' : billing.maintenance.status === 'authorized' ? 'Assinatura autorizada' : billing.maintenance.status === 'paused' ? 'Pausada' : billing.maintenance.status === 'cancelled' ? 'Cancelada' : 'Aguardando autorização'}</p>
               {billing.maintenance.status !== 'authorized' && <button onClick={startMaintenance} disabled={billingLoading} className="btn-secondary rounded-lg px-4 py-2 mt-3 disabled:opacity-50">{billingLoading ? 'Aguarde...' : 'Autorizar manutenção no Mercado Pago'}</button>}
             </div>
           </div>}
