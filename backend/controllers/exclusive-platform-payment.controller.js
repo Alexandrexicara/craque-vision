@@ -197,6 +197,7 @@ exports.createMaintenanceSubscription = async (req, res) => {
         external_reference: String(tenant.id),
         payer_email: payerEmail,
         back_url: FRONTEND_URL() + '/clube/configuracao?maintenance=return',
+        notification_url: API_PUBLIC_URL() + '/api/club-tenants/payments/mercadopago/webhook',
         auto_recurring: {
           frequency: 1,
           frequency_type: 'months',
