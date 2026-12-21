@@ -20,13 +20,13 @@ exports.getActiveSponsors = async (req, res) => {
 exports.getAdminSponsorInbox = async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT v.id, v.title, v.video_url, v.thumbnail, v.athlete_note, v.created_at,
+      SELECT v.id, v.title, v.thumbnail, v.athlete_note, v.created_at,
              v.sponsor_club_user_id, a.sport, u.name AS athlete_name
       FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
       WHERE v.visibility = 'sponsor_private' AND v.sponsor_club_user_id = $1
       ORDER BY v.created_at DESC
     `, [req.params.clubId]);
-    res.json(result.rows);
+    res.json(result.rows.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
 
@@ -59,14 +59,14 @@ exports.getSponsorInbox = async (req, res) => {
   try {
     if (req.user?.club_tenant_id) return res.json([]);
     const result = await pool.query(`
-      SELECT v.id, v.title, v.type, v.description, v.athlete_note, v.video_url, v.thumbnail, v.created_at,
+      SELECT v.id, v.title, v.type, v.description, v.athlete_note, v.thumbnail, v.created_at,
              a.sport, a.position, u.name AS athlete_name
       FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
       WHERE v.sponsor_club_user_id = $1 AND v.visibility = 'sponsor_private'
         AND a.club_tenant_id IS NULL
       ORDER BY v.created_at DESC
     `, [req.userId]);
-    res.json(result.rows);
+    res.json(result.rows.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
 
@@ -115,13 +115,13 @@ exports.createSponsorAd = async (req, res) => {
 exports.getPreferredVideos = async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT v.id, v.title, v.type, v.description, v.video_url, v.thumbnail, v.athlete_note,
+      SELECT v.id, v.title, v.type, v.description, v.thumbnail, v.athlete_note,
              v.created_at, a.sport, a.position, u.name AS athlete_name
       FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
       WHERE v.preferred_club_id = $1 AND v.visibility = 'public' AND v.status = 'approved'
         AND a.club_tenant_id IS NOT DISTINCT FROM $2
       ORDER BY v.created_at DESC
     `, [req.userId, req.user?.club_tenant_id || null]);
-    res.json(result.rows);
+    res.json(result.rows.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
