@@ -13,7 +13,7 @@ function getCloudinaryVideoIdentity(deliveryUrl) {
   if (videoIndex < 0) throw new Error('Não foi possível identificar o vídeo no Cloudinary.');
 
   const deliveryType = parts[videoIndex + 1];
-  if (!['authenticated', 'private'].includes(deliveryType)) {
+  if (!['upload', 'authenticated', 'private'].includes(deliveryType)) {
     throw new Error('Este vídeo antigo ainda não está protegido como mídia autenticada.');
   }
 
@@ -46,6 +46,7 @@ function createAuthenticatedVideoDeliveryUrl(asset) {
 
 async function generateTemporaryVideoUrl(deliveryUrl) {
   const { publicId, format, deliveryType } = getCloudinaryVideoIdentity(deliveryUrl);
+  if (deliveryType === 'upload') throw new Error('Este vídeo antigo ainda está público e precisa passar pela migração de privacidade.');
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   return cloudinary.utils.private_download_url(publicId, format, {
     resource_type: 'video',
