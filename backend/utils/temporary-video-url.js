@@ -46,7 +46,7 @@ function createAuthenticatedVideoDeliveryUrl(asset) {
 
 async function generateTemporaryVideoUrl(deliveryUrl) {
   const { publicId, format, deliveryType } = getCloudinaryVideoIdentity(deliveryUrl);
-  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   return cloudinary.utils.private_download_url(publicId, format, {
     resource_type: 'video',
     type: deliveryType,
