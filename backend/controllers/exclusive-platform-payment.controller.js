@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
 
-const API_PUBLIC_URL = () => String(process.env.API_PUBLIC_URL || 'https://craque-vision-e87w.onrender.com').replace(/\\/+$/, '');
-const FRONTEND_URL = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\\/+$/, '');
+const API_PUBLIC_URL = () => String(process.env.API_PUBLIC_URL || 'https://craque-vision-e87w.onrender.com').replace(/\/+$/, '');
+const FRONTEND_URL = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\/+$/, '');
 
 function fail(message, status = 400) {
   const error = new Error(message);
