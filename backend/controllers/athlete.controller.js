@@ -4,7 +4,7 @@ const User = require('../models/user.model');
 exports.createProfile = async (req, res) => {
   try {
     const userId = req.userId;
-    const athleteData = { ...req.body, user_id: userId };
+    const athleteData = { ...req.body, user_id: userId, club_tenant_id: req.user?.club_tenant_id || null };
 
     const existingProfile = await Athlete.findByUserId(userId);
     if (existingProfile) {
@@ -39,7 +39,7 @@ exports.getProfile = async (req, res) => {
 exports.getAthleteById = async (req, res) => {
   try {
     const { id } = req.params;
-    const athlete = await Athlete.findById(id);
+    const athlete = await Athlete.findById(id, req.user?.club_tenant_id || null);
 
     if (!athlete) {
       return res.status(404).json({ error: 'Atleta não encontrado' });
