@@ -48,7 +48,8 @@ exports.getAthleteDetails = async (req, res) => {
       return res.status(404).json({ error: 'Atleta não encontrado' });
     }
 
-    const videos = await Video.findByAthleteId(id, false, req.user?.club_tenant_id || null);
+    const videos = (await Video.findByAthleteId(id, false, req.user?.club_tenant_id || null))
+      .map(({ video_url, ...video }) => ({ ...video, video_url: null }));
 
     res.json({
       ...athlete,
