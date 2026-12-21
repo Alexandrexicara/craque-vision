@@ -39,22 +39,34 @@ exports.createMine = async (req, res) => {
       return res.status(400).json({ error: 'Escolha um endereço com pelo menos 3 caracteres: letras, números e hífens.' });
     }
 
-    const existing = await pool.query('SELECT id FROM club_tenants WHERE owner_user_id = $1', [req.userId]);
-    if (existing.rows[0]) {
-      return res.status(409).json({ error: 'Este usuário já possui uma configuração de plataforma exclusiva.' });
-    }
+    const client = await pool.connect();
+    let created;
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id FROM club_tenants WHERE owner_user_id = $1', [req.userId]);
+      if (existing.rows[0]) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'Este usuário já possui uma configuração de plataforma exclusiva.' });
+      }
 
-    const created = await pool.query(
-      `INSERT INTO club_tenants (owner_user_id, name, slug)
-       VALUES ($1, $2, $3)
-       RETURNING id, owner_user_id, name, slug, status, logo_url, cover_url,
-                 sponsor_image_url, sponsor_url, setup_price, monthly_price, created_at`,
-      [req.userId, name, slug]
-    );
-    await pool.query(
-      'UPDATE users SET club_tenant_id = $1, updated_at = NOW() WHERE id = $2',
-      [created.rows[0].id, req.userId]
-    );
+      created = await client.query(
+        `INSERT INTO club_tenants (owner_user_id, name, slug)
+         VALUES ($1, $2, $3)
+         RETURNING id, owner_user_id, name, slug, status, logo_url, cover_url,
+                   sponsor_image_url, sponsor_url, setup_price, monthly_price, created_at`,
+        [req.userId, name, slug]
+      );
+      await client.query(
+        'UPDATE users SET club_tenant_id = $1, updated_at = NOW() WHERE id = $2',
+        [created.rows[0].id, req.userId]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
     return res.status(201).json({
       message: 'Configuração inicial criada. A plataforma ainda não está ativa nem disponível ao público.',
       tenant: created.rows[0]

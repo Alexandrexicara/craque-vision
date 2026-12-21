@@ -23,6 +23,7 @@ const { startScheduler } = require('./scheduler');
 const migrate = require('./migrate');
 const migrateSponsorship = require('./migrate-sponsorship');
 const migrateExclusivePlatform = require('./migrate-exclusive-platform');
+const pool = require('./config/database');
 
 const app = express();
 app.use(cors());
@@ -81,10 +82,24 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const PORT = Number(process.env.PORT || 10000);
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('Servidor rodando na porta ' + PORT);
-  migrate().then(() => migrateSponsorship()).then(() => migrateExclusivePlatform()).then(() => {
+
+async function startServer() {
+  try {
+    await migrate();
+    await migrateSponsorship();
+    await migrateExclusivePlatform();
     console.log('Banco de dados preparado');
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log('Servidor rodando na porta ' + PORT);
+    });
     startScheduler();
-  }).catch(err => console.error('Erro na migração do banco:', err.message));
-});
+    return server;
+  } catch (error) {
+    console.error('Erro na migração do banco:', error.message);
+    await pool.end().catch(() => {});
+    process.exitCode = 1;
+    return null;
+  }
+}
+
+startServer();
