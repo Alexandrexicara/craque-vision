@@ -154,7 +154,15 @@ exports.getPublicFeaturedVideos = async (req, res) => {
           canWatch = videos.length > 0;
         }
       } else if (user.user_type === 'scout' || user.user_type === 'club') {
-        canWatch = await Subscription.isActive(user.id);
+        if (user.user_type === 'club' && user.club_tenant_id) {
+          const tenant = await require('../config/database').query(
+            "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+            [user.club_tenant_id, user.id]
+          );
+          canWatch = Boolean(tenant.rows[0]);
+        } else {
+          canWatch = await Subscription.isActive(user.id);
+        }
         apply24h = (user.user_type === 'scout');
       }
     }
