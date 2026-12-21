@@ -16,6 +16,7 @@ const AthleteProfile = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [isFavorite, setIsFavorite] = useState(false);
+  const [selectedVideo, setSelectedVideo] = useState(null);
 
   // Contato direto: admin, clubes, olheiros (normal e Elite), e o próprio atleta
   const canSeeContact = user && (
@@ -54,6 +55,15 @@ const AthleteProfile = () => {
       age--;
     }
     return age;
+  };
+
+  const handleVideoClick = async (video) => {
+    try {
+      const { data } = await api.get(`/videos/${video.id}/playback`);
+      setSelectedVideo({ ...video, video_url: data.playback_url });
+    } catch (error) {
+      setError(error.response?.data?.error || 'Você não tem autorização para assistir a este vídeo.');
+    }
   };
 
   const handleFavorite = async () => {
@@ -241,7 +251,7 @@ const AthleteProfile = () => {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {videos.map((video) => (
-                    <VideoCard key={video.id} video={video} />
+                    <VideoCard key={video.id} video={video} onClick={() => handleVideoClick(video)} />
                   ))}
                 </div>
               )}
@@ -312,6 +322,19 @@ const AthleteProfile = () => {
           </div>
         </div>
       </div>
+      {selectedVideo && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedVideo(null)}>
+          <div className="w-full max-w-4xl bg-primary-dark rounded-xl overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-gray-700">
+              <h3 className="text-white font-bold">{selectedVideo.title}</h3>
+              <button onClick={() => setSelectedVideo(null)} className="text-gray-300 hover:text-white">Fechar</button>
+            </div>
+            <video controls autoPlay playsInline className="w-full max-h-[75vh] bg-black" src={selectedVideo.video_url} poster={selectedVideo.thumbnail}>
+              Seu navegador não suporta o player de vídeo.
+            </video>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
