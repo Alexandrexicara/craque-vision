@@ -11,6 +11,7 @@ const athleteRoutes = require('./routes/athlete.routes');
 const videoRoutes = require('./routes/video.routes');
 const scoutRoutes = require('./routes/scout.routes');
 const clubRoutes = require('./routes/club.routes');
+const clubTenantRoutes = require('./routes/club-tenant.routes');
 const adminRoutes = require('./routes/admin.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const uploadRoutes = require('./routes/upload.routes');
@@ -21,6 +22,7 @@ const mcpRoutes = require('./mcp');
 const { startScheduler } = require('./scheduler');
 const migrate = require('./migrate');
 const migrateSponsorship = require('./migrate-sponsorship');
+const migrateExclusivePlatform = require('./migrate-exclusive-platform');
 
 const app = express();
 app.use(cors());
@@ -33,6 +35,7 @@ app.use('/api/athletes', athleteRoutes);
 app.use('/api/videos', videoRoutes);
 app.use('/api/scout', scoutRoutes);
 app.use('/api/clubs', clubRoutes);
+app.use('/api/club-tenants', clubTenantRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
@@ -80,7 +83,7 @@ if (process.env.NODE_ENV === 'production') {
 const PORT = Number(process.env.PORT || 10000);
 app.listen(PORT, '0.0.0.0', () => {
   console.log('Servidor rodando na porta ' + PORT);
-  migrate().then(() => migrateSponsorship()).then(() => {
+  migrate().then(() => migrateSponsorship()).then(() => migrateExclusivePlatform()).then(() => {
     console.log('Banco de dados preparado');
     startScheduler();
   }).catch(err => console.error('Erro na migração do banco:', err.message));
