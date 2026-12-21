@@ -27,25 +27,34 @@ const ScoutDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const tenantRequest = user?.user_type === 'club'
-        ? api.get('/club-tenants/me')
-        : Promise.resolve({ data: { tenant: null } });
-      const [favRes, athletesRes, videosRes, subRes, tenantRes] = await Promise.all([
+      let tenant = null;
+      if (user?.user_type === 'club') {
+        const tenantRes = await api.get('/club-tenants/me');
+        tenant = tenantRes.data.tenant;
+        setExclusiveTenant(tenant);
+        if (tenant && tenant.status !== 'active') {
+          setFavorites([]);
+          setRecentAthletes([]);
+          setFeaturedVideos([]);
+          setSubscription(null);
+          return;
+        }
+      }
+
+      const [favRes, athletesRes, videosRes, subRes] = await Promise.all([
         api.get('/scout/favorites'),
         api.get('/athletes/all'),
         api.get('/videos/featured?limit=4'),
-        api.get('/payments/subscription/status'),
-        tenantRequest
+        api.get('/payments/subscription/status')
       ]);
-      
+
       setFavorites(favRes.data);
       setRecentAthletes(athletesRes.data.slice(0, 6));
       setFeaturedVideos(videosRes.data);
       setSubscription(subRes.data.subscription);
-      setExclusiveTenant(tenantRes.data.tenant);
     } catch (error) {
       if (error.response?.status !== 404) {
-        setError('Erro ao carregar dados');
+        setError(error.response?.data?.error || 'Erro ao carregar dados');
       }
     } finally {
       setLoading(false);
