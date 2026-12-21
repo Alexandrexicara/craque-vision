@@ -261,7 +261,7 @@ exports.mercadoPagoWebhook = async (req, res) => {
   try {
     const topic = String(req.body?.type || req.body?.topic || req.query?.type || req.query?.topic || '');
     const id = String(req.body?.data?.id || req.query?.['data.id'] || req.query?.id || '');
-    if (!id) return res.sendStatus(204);
+    if (!id) return res.sendStatus(200);
 
     // Faturas de assinatura: consultar /authorized_payments/{id} na API oficial.
     if (topic === 'subscription_authorized_payment') {
@@ -320,7 +320,7 @@ exports.mercadoPagoWebhook = async (req, res) => {
       }
       const preapprovalState = await mercadopago('/preapproval/' + encodeURIComponent(payment.preapproval_id));
       await pool.query(
-        'UPDATE club_tenants SET mp_last_payment_at = NOW(), mp_status = $1, mp_next_payment_date = $2 WHERE id = $3',
+        'UPDATE club_tenants SET mp_last_payment_at = NOW(), mp_overdue_since = NULL, mp_status = $1, mp_next_payment_date = $2 WHERE id = $3',
         [preapprovalState.status || 'authorized', preapprovalState.next_payment_date || null, tenant.id]
       );
       await maybeActivate(tenant.id);
@@ -336,7 +336,7 @@ exports.mercadoPagoWebhook = async (req, res) => {
       preapproval.auto_recurring?.currency_id === 'BRL';
     if (!validAmount) {
       await pool.query("UPDATE club_tenants SET mp_status = 'review' WHERE id = $1", [tenantId]);
-      return res.sendStatus(204);
+      return res.sendStatus(200);
     }
     await pool.query(
       'UPDATE club_tenants SET mp_preapproval_id = $1, mp_status = $2, mp_next_payment_date = $3 WHERE id = $4',
