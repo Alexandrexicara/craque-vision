@@ -107,8 +107,9 @@ class Athlete {
     const values = [];
     let paramCount = 0;
 
+    const allowedFields = new Set(['sport', 'category', 'position', 'weight', 'height', 'city', 'state', 'country', 'birth_date', 'dominant_foot', 'current_club', 'bio', 'description', 'goals', 'whatsapp', 'instagram', 'profile_photo', 'historic', 'is_public']);
     for (const [key, value] of Object.entries(athleteData)) {
-      if (value !== undefined) {
+      if (allowedFields.has(key) && value !== undefined) {
         paramCount++;
         fields.push(`${key} = $${paramCount}`);
         values.push(value);
