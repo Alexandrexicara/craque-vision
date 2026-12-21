@@ -51,6 +51,10 @@ exports.createMine = async (req, res) => {
                  sponsor_image_url, sponsor_url, setup_price, monthly_price, created_at`,
       [req.userId, name, slug]
     );
+    await pool.query(
+      'UPDATE users SET club_tenant_id = $1, updated_at = NOW() WHERE id = $2',
+      [created.rows[0].id, req.userId]
+    );
     return res.status(201).json({
       message: 'Configuração inicial criada. A plataforma ainda não está ativa nem disponível ao público.',
       tenant: created.rows[0]
