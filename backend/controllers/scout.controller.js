@@ -35,7 +35,7 @@ exports.searchAthletes = async (req, res) => {
 exports.getAthleteDetails = async (req, res) => {
   try {
     const userId = req.userId;
-    const hasActiveSubscription = await Subscription.isActive(userId);
+    const hasActiveSubscription = await hasScoutAccess(req);
 
     if (!hasActiveSubscription) {
       return res.status(403).json({ error: 'Assinatura necessária para acessar esta funcionalidade' });
@@ -72,7 +72,7 @@ exports.addFavorite = async (req, res) => {
     const athlete = await Athlete.findById(athlete_id, req.user?.club_tenant_id || null);
     if (!athlete) return res.status(404).json({ error: 'Atleta não encontrado neste ambiente.' });
 
-    const existing = await Favorite.findByUserAndAthlete(userId, athlete_id);
+    const existing = await Favorite.findByUserAndAthlete(userId, athlete_id, req.user?.club_tenant_id || null);
     if (existing) {
       return res.status(400).json({ error: 'Atleta já está nos favoritos' });
     }
@@ -102,6 +102,8 @@ exports.removeFavorite = async (req, res) => {
     const userId = req.userId;
     const { athleteId } = req.params;
 
+    const hasActiveSubscription = await hasScoutAccess(req);
+    if (!hasActiveSubscription) return res.status(403).json({ error: 'Acesso indisponível para este ambiente.' });
     await Favorite.delete(userId, athleteId, req.user?.club_tenant_id || null);
     res.json({ message: 'Atleta removido dos favoritos' });
   } catch (error) {
