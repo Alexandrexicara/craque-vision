@@ -2,7 +2,8 @@ const Video = require('../models/video.model');
 const Athlete = require('../models/athlete.model');
 const Like = require('../models/like.model');
 const Subscription = require('../models/subscription.model');
-const { generateTemporaryVideoUrl } = require('../utils/temporary-video-url');
+const jwt = require('jsonwebtoken');
+const { generateTemporaryVideoUrl, createAuthenticatedVideoDeliveryUrl } = require('../utils/temporary-video-url');
 
 exports.getUploadQuota = async (req, res) => {
   try {
@@ -29,7 +30,7 @@ exports.uploadVideo = async (req, res) => {
       return res.status(404).json({ error: 'Perfil de atleta não encontrado' });
     }
 
-    const { video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
+    const { video_upload_token, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
     if (athlete.club_tenant_id && preferred_club_id) {
       return res.status(400).json({ error: 'Atletas de um ambiente exclusivo não podem encaminhar vídeos para clubes de outra base.' });
     }
@@ -48,6 +49,18 @@ exports.uploadVideo = async (req, res) => {
     if (!unlimitedFree && freeRemaining === 0 && !payment_proof) {
       return res.status(400).json({ error: 'Sua cota de 50 vídeos gratuitos terminou. Anexe o comprovante PIX de R$10,00.' });
     }
+
+    if (!video_upload_token) return res.status(400).json({ error: 'Token temporário do upload não informado. Envie o vídeo novamente.' });
+    let uploadedAsset;
+    try {
+      uploadedAsset = jwt.verify(video_upload_token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(400).json({ error: 'O token do upload expirou. Envie o vídeo novamente.' });
+    }
+    if (Number(uploadedAsset.userId) !== Number(userId)) {
+      return res.status(403).json({ error: 'Este upload pertence a outra conta.' });
+    }
+    const video_url = createAuthenticatedVideoDeliveryUrl(uploadedAsset);
 
     const video = await Video.create({
       athlete_id: athlete.id,
