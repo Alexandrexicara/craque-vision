@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const Carousel = require('../models/carousel.model');
+const jwt = require('jsonwebtoken');
+const { createAuthenticatedVideoDeliveryUrl } = require('../utils/temporary-video-url');
 
 exports.getActiveSponsors = async (req, res) => {
   try {
@@ -35,8 +37,18 @@ exports.submitSponsoredVideo = async (req, res) => {
     const athlete = await pool.query('SELECT id, club_tenant_id FROM athletes WHERE user_id = $1', [req.userId]);
     if (!athlete.rows[0]) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
     if (athlete.rows[0].club_tenant_id) return res.status(403).json({ error: 'Atletas de um ambiente exclusivo não podem enviar vídeos para a caixa de entrada de clubes da rede global.' });
-    const { video_url, thumbnail, title, type, description, athlete_note, sponsor_club_user_id } = req.body;
-    if (!video_url || !title || !sponsor_club_user_id) return res.status(400).json({ error: 'Vídeo, título e clube patrocinador são obrigatórios.' });
+    const { video_upload_token, thumbnail, title, type, description, athlete_note, sponsor_club_user_id } = req.body;
+    if (!video_upload_token || !title || !sponsor_club_user_id) return res.status(400).json({ error: 'Vídeo, título e clube patrocinador são obrigatórios.' });
+    let uploadedAsset;
+    try {
+      uploadedAsset = jwt.verify(video_upload_token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(400).json({ error: 'O token do upload expirou. Envie o vídeo novamente.' });
+    }
+    if (Number(uploadedAsset.userId) !== Number(req.userId)) {
+      return res.status(403).json({ error: 'Este upload pertence a outra conta.' });
+    }
+    const video_url = createAuthenticatedVideoDeliveryUrl(uploadedAsset);
     const club = await pool.query(`
       SELECT s.user_id FROM subscriptions s
       JOIN users u ON u.id = s.user_id
