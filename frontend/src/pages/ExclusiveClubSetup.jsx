@@ -76,7 +76,8 @@ export default function ExclusiveClubSetup() {
     <Link to="/planos" className="inline-flex items-center gap-2 text-accent mb-7"><ArrowLeft size={18}/> Voltar aos planos</Link>
     <div className="card p-7 md:p-9">
       <div className="flex items-center gap-3 mb-3"><Building2 className="text-accent" size={30}/><h1 className="text-3xl font-bold text-white">Configuração do clube</h1></div>
-      <p className="text-gray-400 mb-7">Cadastre os dados e personalize a identidade visual do seu ambiente exclusivo.</p>
+      <p className="text-gray-400 mb-3">Cadastre os dados e personalize a identidade visual do seu ambiente exclusivo.</p>
+      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 text-emerald-200 p-4 mb-7 text-sm">Benefício da plataforma exclusiva: atletas que se cadastrarem pelo endereço do seu clube poderão enviar vídeos gratuitamente e sem limite de quantidade. Os vídeos ficam vinculados à base do seu clube.</div>
       {error && <div className="rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 p-3 mb-5">{error}</div>}
       {message && <div className="rounded-lg bg-green-500/10 border border-green-500/30 text-green-300 p-3 mb-5">{message}</div>}
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
