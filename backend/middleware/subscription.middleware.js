@@ -28,7 +28,20 @@ exports.requireSubscription = async (req, res, next) => {
       return next();
     }
 
-    // Scouts e Clubes: precisam de assinatura ativa
+    // Clube com ambiente exclusivo ativo acessa somente a própria base isolada.
+    if (user.user_type === 'club' && user.club_tenant_id) {
+      const tenant = await require('../config/database').query(
+        "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+        [user.club_tenant_id, user.id]
+      );
+      if (tenant.rows[0]) return next();
+      return res.status(403).json({
+        error: 'O ambiente exclusivo ainda não está ativo.',
+        code: 'TENANT_NOT_ACTIVE'
+      });
+    }
+
+    // Scouts e Clubes globais: precisam de assinatura ativa
     if (user.user_type === 'scout' || user.user_type === 'club') {
       const sub = await Subscription.findByUserId(user.id);
       
