@@ -32,8 +32,9 @@ exports.getAdminSponsorInbox = async (req, res) => {
 
 exports.submitSponsoredVideo = async (req, res) => {
   try {
-    const athlete = await pool.query('SELECT id FROM athletes WHERE user_id = $1', [req.userId]);
+    const athlete = await pool.query('SELECT id, club_tenant_id FROM athletes WHERE user_id = $1', [req.userId]);
     if (!athlete.rows[0]) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
+    if (athlete.rows[0].club_tenant_id) return res.status(403).json({ error: 'Atletas de um ambiente exclusivo não podem enviar vídeos para a caixa de entrada de clubes da rede global.' });
     const { video_url, thumbnail, title, type, description, athlete_note, sponsor_club_user_id } = req.body;
     if (!video_url || !title || !sponsor_club_user_id) return res.status(400).json({ error: 'Vídeo, título e clube patrocinador são obrigatórios.' });
     const club = await pool.query(`
@@ -56,6 +57,7 @@ exports.submitSponsoredVideo = async (req, res) => {
 
 exports.getSponsorInbox = async (req, res) => {
   try {
+    if (req.user?.club_tenant_id) return res.json([]);
     const result = await pool.query(`
       SELECT v.id, v.title, v.type, v.description, v.athlete_note, v.video_url, v.thumbnail, v.created_at,
              a.sport, a.position, u.name AS athlete_name
@@ -115,8 +117,9 @@ exports.getPreferredVideos = async (req, res) => {
              v.created_at, a.sport, a.position, u.name AS athlete_name
       FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
       WHERE v.preferred_club_id = $1 AND v.visibility = 'public' AND v.status = 'approved'
+        AND a.club_tenant_id IS NOT DISTINCT FROM $2
       ORDER BY v.created_at DESC
-    `, [req.userId]);
+    `, [req.userId, req.user?.club_tenant_id || null]);
     res.json(result.rows);
   } catch (e) { res.status(500).json({ error: e.message }); }
 };
