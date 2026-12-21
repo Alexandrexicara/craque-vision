@@ -2,15 +2,15 @@ const pool = require('../config/database');
 
 class Video {
   static async create(videoData) {
-    const { athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = videoData;
+    const { athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note, club_tenant_id = null } = videoData;
 
     const query = `
-      INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note, club_tenant_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
     `;
 
-    const values = [athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id || null, athlete_note || null];
+    const values = [athlete_id, video_url, thumbnail, title, type, description, payment_proof, preferred_club_id || null, athlete_note || null, club_tenant_id];
     const result = await pool.query(query, values);
     return result.rows[0];
   }
