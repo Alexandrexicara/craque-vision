@@ -60,7 +60,18 @@ exports.uploadVideo = async (req, res) => {
     if (Number(uploadedAsset.userId) !== Number(userId)) {
       return res.status(403).json({ error: 'Este upload pertence a outra conta.' });
     }
-    const video_url = createAuthenticatedVideoDeliveryUrl(uploadedAsset);
+    if (!uploadedAsset.jti) return res.status(400).json({ error: 'Token de upload inválido. Envie o vídeo novamente.' });
+    const claimedUpload = await pool.query(
+      `UPDATE video_upload_tokens
+       SET consumed_at = NOW()
+       WHERE jti = $1 AND user_id = $2 AND expires_at > NOW() AND consumed_at IS NULL
+       RETURNING public_id, format, version`,
+      [uploadedAsset.jti, userId]
+    );
+    if (!claimedUpload.rows[0]) {
+      return res.status(409).json({ error: 'Este upload já foi utilizado ou expirou. Envie o vídeo novamente.' });
+    }
+    const video_url = createAuthenticatedVideoDeliveryUrl(claimedUpload.rows[0]);
 
     const video = await Video.create({
       athlete_id: athlete.id,
