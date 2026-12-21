@@ -15,16 +15,16 @@ class Favorite {
     return result.rows[0];
   }
 
-  static async findByUserId(userId) {
+  static async findByUserId(userId, tenantId = null) {
     const query = `
       SELECT f.*, a.*, u.name as athlete_name
       FROM favorites f
       JOIN athletes a ON f.athlete_id = a.id
       JOIN users u ON a.user_id = u.id
-      WHERE f.user_id = $1
+      WHERE f.user_id = $1 AND a.club_tenant_id IS NOT DISTINCT FROM $2
       ORDER BY f.created_at DESC
     `;
-    const result = await pool.query(query, [userId]);
+    const result = await pool.query(query, [userId, tenantId]);
     return result.rows;
   }
 
@@ -33,15 +33,16 @@ class Favorite {
       SELECT * FROM favorites 
       WHERE user_id = $1 AND athlete_id = $2
     `;
-    const result = await pool.query(query, [userId, athleteId]);
+    const result = await pool.query(query, [userId, athleteId, tenantId]);
     return result.rows[0];
   }
 
-  static async delete(userId, athleteId) {
+  static async delete(userId, athleteId, tenantId = null) {
     const query = `
-      DELETE FROM favorites 
-      WHERE user_id = $1 AND athlete_id = $2 
-      RETURNING *
+      DELETE FROM favorites f
+      WHERE f.user_id = $1 AND f.athlete_id = $2
+        AND EXISTS (SELECT 1 FROM athletes a WHERE a.id = f.athlete_id AND a.club_tenant_id IS NOT DISTINCT FROM $3)
+      RETURNING f.*
     `;
     const result = await pool.query(query, [userId, athleteId]);
     return result.rows[0];
