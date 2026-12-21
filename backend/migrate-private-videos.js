@@ -91,11 +91,15 @@ async function migratePrivateVideos() {
   if (failed > 0) process.exitCode = 1;
 }
 
-migratePrivateVideos()
-  .catch(error => {
-    console.error('Falha geral na migração de vídeos:', error.message);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    if (typeof pool.end === 'function') await pool.end();
-  });
+if (require.main === module) {
+  migratePrivateVideos()
+    .catch(error => {
+      console.error('Falha geral na migração de vídeos:', error.message);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      if (typeof pool.end === 'function') await pool.end();
+    });
+}
+
+module.exports = migratePrivateVideos;
