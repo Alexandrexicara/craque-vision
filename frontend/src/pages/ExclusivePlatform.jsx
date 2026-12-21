@@ -60,6 +60,10 @@ const ExclusivePlatform = () => {
             <div className="flex gap-3"><Link2 className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Divulgação própria</h3><p className="text-gray-400 text-sm">O clube será responsável por divulgar seu endereço e atrair atletas.</p></div></div>
             <div className="flex gap-3"><ShieldCheck className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Base exclusiva e isolada</h3><p className="text-gray-400 text-sm">Os cadastros, perfis e consultas de atletas e vídeos ficam vinculados ao ambiente do clube, separados da base global e dos demais clubes.</p></div></div>
           </div>
+          <div className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+            <h3 className="text-white font-bold mb-2">Recebimento de vídeos sem limite e sem cobrança por envio</h3>
+            <p className="text-gray-300">A plataforma exclusiva inclui captação gratuita e ilimitada: os atletas que se cadastrarem pelo endereço do seu clube poderão enviar quantos vídeos quiserem, sem pagar por vídeo. Os envios ficam vinculados à base exclusiva do clube.</p>
+          </div>
         </section>
 
         <section className="card p-7 md:p-9 mb-8">
