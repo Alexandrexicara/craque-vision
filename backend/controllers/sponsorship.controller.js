@@ -48,7 +48,7 @@ exports.submitSponsoredVideo = async (req, res) => {
     if (Number(uploadedAsset.userId) !== Number(req.userId)) {
       return res.status(403).json({ error: 'Este upload pertence a outra conta.' });
     }
-    const video_url = createAuthenticatedVideoDeliveryUrl(uploadedAsset);
+    if (!uploadedAsset.jti) return res.status(400).json({ error: 'Token de upload inválido. Envie o vídeo novamente.' });
     const club = await pool.query(`
       SELECT s.user_id FROM subscriptions s
       JOIN users u ON u.id = s.user_id
@@ -58,6 +58,17 @@ exports.submitSponsoredVideo = async (req, res) => {
       ORDER BY s.created_at DESC LIMIT 1
     `, [sponsor_club_user_id]);
     if (!club.rows[0]) return res.status(403).json({ error: 'Este clube não possui patrocínio ativo.' });
+    const claimedUpload = await pool.query(
+      `UPDATE video_upload_tokens
+       SET consumed_at = NOW()
+       WHERE jti = $1 AND user_id = $2 AND expires_at > NOW() AND consumed_at IS NULL
+       RETURNING public_id, format, version`,
+      [uploadedAsset.jti, req.userId]
+    );
+    if (!claimedUpload.rows[0]) {
+      return res.status(409).json({ error: 'Este upload já foi utilizado ou expirou. Envie o vídeo novamente.' });
+    }
+    const video_url = createAuthenticatedVideoDeliveryUrl(claimedUpload.rows[0]);
     const result = await pool.query(`
       INSERT INTO videos (athlete_id, video_url, thumbnail, title, type, description, status,
         visibility, sponsor_club_user_id, athlete_note, is_sponsored_submission)
