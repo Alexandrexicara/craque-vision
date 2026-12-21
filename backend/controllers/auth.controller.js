@@ -7,7 +7,7 @@ const generateToken = (userId) => {
 
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, user_type } = req.body;
+    const { name, email, password, user_type, club_slug } = req.body;
 
     // Contas administrativas nunca podem ser criadas pelo cadastro público.
     const allowedUserTypes = ['athlete', 'scout', 'club'];
@@ -23,14 +23,30 @@ exports.register = async (req, res) => {
       return res.status(400).json({ error: 'Email já cadastrado' });
     }
 
-    const user = await User.create({ name, email, password, user_type });
+    let club_tenant_id = null;
+    if (club_slug) {
+      if (user_type !== 'athlete') {
+        return res.status(400).json({ error: 'O endereço exclusivo é válido somente para cadastro de atleta.' });
+      }
+      const tenant = await require('../config/database').query(
+        "SELECT id FROM club_tenants WHERE slug = $1 AND status = 'active' LIMIT 1",
+        [String(club_slug).toLowerCase().trim()]
+      );
+      if (!tenant.rows[0]) {
+        return res.status(404).json({ error: 'Este ambiente de clube não está ativo ou não foi encontrado.' });
+      }
+      club_tenant_id = tenant.rows[0].id;
+    }
+
+    const user = await User.create({ name, email, password, user_type, club_tenant_id });
     const token = generateToken(user.id);
 
     res.status(201).json({
       message: 'Usuário criado com sucesso',
       user: {
         ...user,
-        avatar: null
+        avatar: null,
+        club_tenant_id: user.club_tenant_id || null
       },
       token
     });
@@ -62,7 +78,8 @@ exports.login = async (req, res) => {
         name: user.name,
         email: user.email,
         user_type: user.user_type,
-        avatar: user.avatar || null
+        avatar: user.avatar || null,
+        club_tenant_id: user.club_tenant_id || null
       },
       token
     });
