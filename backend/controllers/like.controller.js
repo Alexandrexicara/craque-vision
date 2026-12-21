@@ -1,15 +1,33 @@
 const Like = require('../models/like.model');
 const Subscription = require('../models/subscription.model');
+const Video = require('../models/video.model');
+const pool = require('../config/database');
+
+async function hasLikeAccess(req) {
+  if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+    const tenant = await pool.query(
+      "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+      [req.user.club_tenant_id, req.userId]
+    );
+    return Boolean(tenant.rows[0]);
+  }
+  return Subscription.isActive(req.userId);
+}
+
+const tenantId = (req) => req.user?.club_tenant_id || null;
 
 exports.likeVideo = async (req, res) => {
   try {
     const userId = req.userId;
     const { video_id } = req.body;
 
-    const hasActiveSubscription = await Subscription.isActive(userId);
+    const hasActiveSubscription = await hasLikeAccess(req);
     if (!hasActiveSubscription) {
       return res.status(403).json({ error: 'Assinatura necessária para curtir vídeos' });
     }
+
+    const video = await Video.findById(video_id, tenantId(req));
+    if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     const existing = await Like.findByUserAndVideo(userId, video_id);
     if (existing) {
@@ -33,6 +51,8 @@ exports.unlikeVideo = async (req, res) => {
   try {
     const userId = req.userId;
     const { videoId } = req.params;
+    const video = await Video.findById(videoId, tenantId(req));
+    if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     await Like.delete(userId, videoId);
     const likesCount = await Like.countByVideoId(videoId);
@@ -49,6 +69,8 @@ exports.unlikeVideo = async (req, res) => {
 exports.getVideoLikes = async (req, res) => {
   try {
     const { videoId } = req.params;
+    const video = await Video.findById(videoId, tenantId(req));
+    if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
     const likes = await Like.findByVideoId(videoId);
     const count = await Like.countByVideoId(videoId);
 
@@ -65,6 +87,8 @@ exports.checkLike = async (req, res) => {
   try {
     const userId = req.userId;
     const { videoId } = req.params;
+    const video = await Video.findById(videoId, tenantId(req));
+    if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     const like = await Like.findByUserAndVideo(userId, videoId);
     res.json({ has_liked: !!like });
