@@ -64,7 +64,7 @@ exports.addFavorite = async (req, res) => {
     const userId = req.userId;
     const { athlete_id } = req.body;
 
-    const hasActiveSubscription = await Subscription.isActive(userId);
+    const hasActiveSubscription = await hasScoutAccess(req);
     if (!hasActiveSubscription) {
       return res.status(403).json({ error: 'Assinatura necessária para favoritar atletas' });
     }
