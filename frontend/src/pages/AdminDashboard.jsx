@@ -373,7 +373,7 @@ const AdminDashboard = () => {
                               <Eye className="w-5 h-5" />
                             </button>
                             <button
-                              onClick={() => handleApproveVideo(video.id)
+                              onClick={() => handleApproveVideo(video.id)}
                               className="text-green-400 hover:text-green-300 transition-colors"
                               title="Aprovar"
                             >
