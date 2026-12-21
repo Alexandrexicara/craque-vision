@@ -16,6 +16,7 @@ const ScoutDashboard = () => {
   const [recentAthletes, setRecentAthletes] = useState([]);
   const [featuredVideos, setFeaturedVideos] = useState([]);
   const [subscription, setSubscription] = useState(null);
+  const [exclusiveTenant, setExclusiveTenant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -26,17 +27,22 @@ const ScoutDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [favRes, athletesRes, videosRes, subRes] = await Promise.all([
+      const tenantRequest = user?.user_type === 'club'
+        ? api.get('/club-tenants/me')
+        : Promise.resolve({ data: { tenant: null } });
+      const [favRes, athletesRes, videosRes, subRes, tenantRes] = await Promise.all([
         api.get('/scout/favorites'),
         api.get('/athletes/all'),
         api.get('/videos/featured?limit=4'),
-        api.get('/payments/subscription/status')
+        api.get('/payments/subscription/status'),
+        tenantRequest
       ]);
       
       setFavorites(favRes.data);
       setRecentAthletes(athletesRes.data.slice(0, 6));
       setFeaturedVideos(videosRes.data);
       setSubscription(subRes.data.subscription);
+      setExclusiveTenant(tenantRes.data.tenant);
     } catch (error) {
       if (error.response?.status !== 404) {
         setError('Erro ao carregar dados');
@@ -75,19 +81,28 @@ const ScoutDashboard = () => {
     );
   }
 
-  const isSubscribed = subscription?.is_active;
+  const isExclusiveClub = user?.user_type === 'club' && exclusiveTenant?.status === 'active';
+  const isTenantPending = user?.user_type === 'club' && exclusiveTenant && exclusiveTenant.status !== 'active';
+  const isSubscribed = Boolean(subscription?.is_active || isExclusiveClub);
   const daysUntilExpiry = subscription?.days_until_expiry || 0;
-  const expiringSoon = subscription?.expiring_soon || false;
-  const isPendingPayment = subscription?.payment_status === 'pending' && !subscription?.is_active;
-  const isExpired = subscription?.status === 'expired';
+  const expiringSoon = !isExclusiveClub && (subscription?.expiring_soon || false);
+  const isPendingPayment = !isExclusiveClub && subscription?.payment_status === 'pending' && !subscription?.is_active;
+  const isExpired = !isExclusiveClub && subscription?.status === 'expired';
 
   // Tela de não assinante / pendente / expirado
-  if (!isSubscribed || isExpired || isPendingPayment) {
+  if (isTenantPending || !isSubscribed || isExpired || isPendingPayment) {
     return (
       <div className="min-h-screen py-12">
         <div className="container mx-auto px-4">
           <div className="card p-8 text-center max-w-2xl mx-auto">
-            {isPendingPayment ? (
+            {isTenantPending ? (
+              <>
+                <Clock className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
+                <h2 className="text-2xl font-bold text-white mb-4">Ambiente exclusivo aguardando ativação</h2>
+                <p className="text-gray-400 mb-6">A configuração de {exclusiveTenant.name} está salva, mas o ambiente só será liberado após a confirmação da contratação e ativação administrativa.</p>
+                <Link to="/clube/configuracao" className="btn-secondary">Continuar configuração</Link>
+              </>
+            ) : isPendingPayment ? (
               <>
                 <Clock className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
                 <h2 className="text-2xl font-bold text-white mb-4">Pagamento Pendente</h2>
@@ -138,8 +153,8 @@ const ScoutDashboard = () => {
     <div className="min-h-screen py-8">
       <div className="container mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Painel do Olheiro</h1>
-          <p className="text-gray-400">Gerencie seus favoritos e descubra novos talentos</p>
+          <h1 className="text-3xl font-bold text-white mb-2">{isExclusiveClub ? 'Painel exclusivo — ' + exclusiveTenant.name : 'Painel do Olheiro'}</h1>
+          <p className="text-gray-400">{isExclusiveClub ? 'Gerencie os atletas e vídeos cadastrados exclusivamente no ambiente do seu clube.' : 'Gerencie seus favoritos e descubra novos talentos'}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -179,7 +194,7 @@ const ScoutDashboard = () => {
                   <div>
                     <h3 className="font-semibold text-white">{user?.name}</h3>
                     <p className="text-accent text-sm">
-                      {subscription?.plan_details?.name || 'Assinante'}
+                      {isExclusiveClub ? 'Plataforma Exclusiva' : (subscription?.plan_details?.name || 'Assinante')}
                     </p>
                   </div>
                 </div>
@@ -187,7 +202,7 @@ const ScoutDashboard = () => {
                 <div className="bg-accent/10 border border-accent/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 text-accent">
                     <CheckCircle className="w-4 h-4" />
-                    <span className="text-sm font-medium">Assinatura Ativa</span>
+                    <span className="text-sm font-medium">{isExclusiveClub ? 'Ambiente Exclusivo Ativo' : 'Assinatura Ativa'}</span>
                   </div>
                   {subscription?.expires_at && (
                     <p className="text-gray-400 text-xs mt-1">
