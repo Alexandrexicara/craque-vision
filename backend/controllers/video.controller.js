@@ -2,6 +2,7 @@ const Video = require('../models/video.model');
 const Athlete = require('../models/athlete.model');
 const Like = require('../models/like.model');
 const Subscription = require('../models/subscription.model');
+const { generateTemporaryVideoUrl } = require('../utils/temporary-video-url');
 
 exports.getUploadQuota = async (req, res) => {
   try {
@@ -61,9 +62,10 @@ exports.uploadVideo = async (req, res) => {
       club_tenant_id: athlete.club_tenant_id || null
     });
 
+    const { video_url: storedVideoUrl, ...safeVideo } = video;
     res.status(201).json({
       message: unlimitedFree ? 'Vídeo enviado gratuitamente para a plataforma exclusiva do clube, sem limite de quantidade.' : (freeRemaining > 0 ? 'Vídeo gratuito enviado dentro da cota de 50.' : 'Vídeo enviado com sucesso! Aguardando confirmação do pagamento pelo admin.'),
-      video,
+      video: { ...safeVideo, video_url: null },
       free_remaining: unlimitedFree ? null : Math.max(0, freeRemaining - 1),
       unlimited: unlimitedFree
     });
@@ -83,7 +85,7 @@ exports.getMyVideos = async (req, res) => {
 
     const videos = await Video.findByAthleteIdAll(athlete.id);
     // O atleta acompanha o status do envio, mas não recebe acesso ao arquivo enquanto ele estiver reservado ao clube.
-    res.json(videos.map(video => video.visibility === 'sponsor_private' ? { ...video, video_url: null } : video));
+    res.json(videos.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -103,7 +105,7 @@ exports.getAthleteVideos = async (req, res) => {
     let apply24h = (user.user_type === 'scout');
 
     const videos = await Video.findByAthleteId(athleteId, apply24h, user.club_tenant_id || null);
-    res.json(videos);
+    res.json(videos.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -127,10 +129,8 @@ exports.getVideoById = async (req, res) => {
 
     const likesCount = await Like.countByVideoId(id);
 
-    res.json({
-      ...video,
-      likes_count: likesCount
-    });
+    const { video_url, ...safeVideo } = video;
+    res.json({ ...safeVideo, video_url: null, likes_count: likesCount });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -151,7 +151,7 @@ exports.getFeaturedVideos = async (req, res) => {
       return res.json(ownVideos.slice(0, limit));
     }
     const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
-    res.json(videos);
+    res.json(videos.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -202,17 +202,59 @@ exports.getPublicFeaturedVideos = async (req, res) => {
       : await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
 
     // Remove video_url para quem não pode assistir
-    const safeVideos = videos.map(v => {
-      if (!canWatch) {
-        const { video_url, ...rest } = v;
-        return { ...rest, video_url: null, locked: true };
-      }
-      return { ...v, locked: false };
-    });
+    const safeVideos = videos.map(({ video_url, ...rest }) => ({
+      ...rest,
+      video_url: null,
+      locked: !canWatch
+    }));
 
     res.json({ videos: safeVideos, canWatch });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getPlaybackUrl = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = req.user;
+    const video = await Video.findById(id, user?.club_tenant_id || null);
+    if (!video) return res.status(404).json({ error: 'Vídeo não encontrado.' });
+
+    let allowed = user?.user_type === 'admin';
+    const isOwnerAthlete = user?.user_type === 'athlete' && Number(video.user_id) === Number(req.userId);
+
+    if (!allowed && video.visibility === 'sponsor_private') {
+      allowed = user?.user_type === 'club' &&
+        Number(video.sponsor_club_user_id) === Number(req.userId);
+    } else if (!allowed && isOwnerAthlete) {
+      allowed = true;
+    } else if (!allowed && video.visibility === 'public' && video.status === 'approved') {
+      if (video.club_tenant_id) {
+        if (user?.user_type === 'club' && Number(user.club_tenant_id) === Number(video.club_tenant_id)) {
+          const tenant = await require('../config/database').query(
+            "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+            [video.club_tenant_id, req.userId]
+          );
+          allowed = Boolean(tenant.rows[0]);
+        }
+      } else if ((user?.user_type === 'scout' || user?.user_type === 'club') && !user.club_tenant_id) {
+        allowed = await Subscription.isActive(req.userId);
+        if (allowed && user.user_type === 'scout' &&
+            new Date(video.created_at).getTime() > Date.now() - 24 * 60 * 60 * 1000) {
+          allowed = false;
+        }
+      }
+    }
+
+    if (!allowed) return res.status(403).json({ error: 'Você não tem autorização para assistir a este vídeo.' });
+
+    const playbackUrl = await generateTemporaryVideoUrl(video.video_url);
+    res.set('Cache-Control', 'no-store, private');
+    res.json({ playback_url: playbackUrl, expires_in: 300 });
+  } catch (error) {
+    console.error('Erro ao gerar acesso temporário ao vídeo:', error);
+    res.status(422).json({ error: error.message || 'Não foi possível liberar o vídeo.' });
   }
 };
 
