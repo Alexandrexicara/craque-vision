@@ -29,6 +29,7 @@ async function migrateExclusivePlatform() {
       ADD COLUMN IF NOT EXISTS mp_status VARCHAR(40) NOT NULL DEFAULT 'not_started',
       ADD COLUMN IF NOT EXISTS mp_next_payment_date TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS mp_last_payment_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS mp_overdue_since TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ
   `);
   await pool.query(`
