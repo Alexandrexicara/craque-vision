@@ -10,7 +10,7 @@ exports.getActiveSponsors = async (req, res) => {
             AND s.plan_name = 'club_sponsor' AND s.status = 'active'
             AND s.payment_status = 'approved' AND s.expires_at > NOW()
         ) AS is_sponsor
-      FROM users u WHERE u.user_type = 'club'
+      FROM users u WHERE u.user_type = 'club' AND u.club_tenant_id IS NULL
       ORDER BY u.name
     `);
     res.json(result.rows);
