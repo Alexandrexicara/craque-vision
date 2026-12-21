@@ -249,8 +249,36 @@ exports.sumupWebhook = async (req, res) => {
 
 exports.mercadoPagoWebhook = async (req, res) => {
   try {
+    const topic = String(req.body?.type || req.body?.topic || req.query?.type || req.query?.topic || '');
     const id = String(req.body?.data?.id || req.query?.['data.id'] || req.query?.id || '');
     if (!id) return res.sendStatus(204);
+
+    // Pagamentos recorrentes: consultar o recurso diretamente na API oficial,
+    // nunca confiar apenas no corpo recebido pela notificação.
+    if (topic === 'payment' || req.body?.action?.startsWith?.('payment.')) {
+      const payment = await mercadopago('/v1/payments/' + encodeURIComponent(id));
+      if (payment.status !== 'approved' || !payment.preapproval_id) return res.sendStatus(204);
+      const tenantResult = await pool.query(
+        'SELECT id, monthly_price FROM club_tenants WHERE mp_preapproval_id = $1 LIMIT 1',
+        [String(payment.preapproval_id)]
+      );
+      if (!tenantResult.rows[0]) return res.sendStatus(204);
+      const tenant = tenantResult.rows[0];
+      const validPayment = Number(payment.transaction_amount).toFixed(2) === Number(tenant.monthly_price).toFixed(2) &&
+        payment.currency_id === 'BRL';
+      if (!validPayment) {
+        await pool.query("UPDATE club_tenants SET mp_status = 'review' WHERE id = $1", [tenant.id]);
+        return res.sendStatus(204);
+      }
+      const preapprovalState = await mercadopago('/preapproval/' + encodeURIComponent(payment.preapproval_id));
+      await pool.query(
+        'UPDATE club_tenants SET mp_last_payment_at = NOW(), mp_status = $1, mp_next_payment_date = $2 WHERE id = $3',
+        [preapprovalState.status || 'authorized', preapprovalState.next_payment_date || null, tenant.id]
+      );
+      await maybeActivate(tenant.id);
+      return res.sendStatus(204);
+    }
+
     const preapproval = await mercadopago('/preapproval/' + encodeURIComponent(id));
     const tenantId = Number(preapproval.external_reference);
     if (!Number.isInteger(tenantId) || tenantId <= 0) return res.sendStatus(204);
