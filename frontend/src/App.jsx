@@ -16,6 +16,7 @@ import SearchAthletes from './pages/SearchAthletes';
 import ClubPlans from './pages/ClubPlans';
 import ExclusivePlatform from './pages/ExclusivePlatform';
 import ExclusiveClubSetup from './pages/ExclusiveClubSetup';
+import ExclusiveClubPublic from './pages/ExclusiveClubPublic';
 import SubscriptionPayment from './pages/SubscriptionPayment';
 import AdminDashboard from './pages/AdminDashboard';
 import ClubSponsorInbox from './pages/ClubSponsorInbox';
@@ -46,6 +47,7 @@ function App() {
                 <Route path="/planos" element={<ClubPlans />} />
                 <Route path="/plataforma-exclusiva" element={<ExclusivePlatform />} />
                 <Route path="/clube/configuracao" element={<PrivateRoute allowedTypes={['club']}><ExclusiveClubSetup /></PrivateRoute>} />
+                <Route path="/clube/:slug" element={<ExclusiveClubPublic />} />
                 <Route path="/contato" element={<Contact />} />
                 <Route path="/pagamento" element={
                   <PrivateRoute allowedTypes={['scout', 'club']}>
