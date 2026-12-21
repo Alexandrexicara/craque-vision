@@ -17,7 +17,7 @@ router.delete('/:id', authenticate, authorize('athlete'), videoController.delete
 
 router.post('/like', authenticate, likeController.likeVideo);
 router.delete('/like/:videoId', authenticate, likeController.unlikeVideo);
-router.get('/:videoId/likes', likeController.getVideoLikes);
+router.get('/:videoId/likes', optionalAuth, likeController.getVideoLikes);
 router.get('/:videoId/like-status', authenticate, likeController.checkLike);
 
 module.exports = router;
