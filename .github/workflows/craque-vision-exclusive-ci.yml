@@ -52,6 +52,7 @@ jobs:
           node --check backend/middleware/subscription.middleware.js
           node --check backend/mcp.js
           node --check backend/routes/athlete.routes.js
+          node --check backend/routes/upload.routes.js
           node --check backend/routes/club-tenant.routes.js
           node --check backend/migrate-exclusive-platform.js
           node --check backend/scheduler.js
