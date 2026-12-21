@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   Check, Crown, Star, Zap, AlertCircle, CheckCircle,
-  Shield, Users, Search, Video
+  Shield, Users, Search, Video, Building2
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -188,6 +188,32 @@ const ClubPlans = () => {
             );
           })}
         </div>
+
+        <section className="mt-12 card p-8 max-w-5xl mx-auto border-2 border-accent/50">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-8 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-accent/10 border border-accent/30 px-3 py-1 text-accent text-sm mb-4">
+                <Building2 className="w-4 h-4" /> Nova modalidade
+              </div>
+              <h2 className="text-3xl font-bold text-white mb-3">Plataforma Exclusiva Personalizada</h2>
+              <p className="text-gray-300 mb-4">Tenha um ambiente próprio do Craque Vision com a identidade visual do seu clube, endereço exclusivo e recebimento privado de cadastros e vídeos de atletas.</p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-300 text-sm">
+                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Marca, logotipo e capa do clube</li>
+                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> URL exclusiva para divulgação</li>
+                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Área privada de atletas e vídeos</li>
+                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Espaço de patrocinador opcional</li>
+              </ul>
+            </div>
+            <div className="md:min-w-[230px] text-center rounded-xl bg-primary-dark/70 border border-accent/30 p-5">
+              <p className="text-gray-400 text-sm">Implantação e personalização</p>
+              <p className="text-3xl font-black text-accent mt-1">R$ 10.000</p>
+              <p className="text-gray-400 text-sm mt-3">Manutenção mensal</p>
+              <p className="text-2xl font-bold text-white">R$ 1.000/mês</p>
+              <Link to="/plataforma-exclusiva" className="btn-primary w-full mt-5 py-3 inline-flex justify-center">Entenda como funciona</Link>
+              <Link to="/plataforma-exclusiva" className="text-accent text-sm underline mt-3 inline-block">Conhecer e contratar</Link>
+            </div>
+          </div>
+        </section>
 
         <div className="mt-16 card p-8 max-w-5xl mx-auto">
           <h2 className="text-2xl font-bold text-white mb-6 text-center">Resumo dos valores</h2>
