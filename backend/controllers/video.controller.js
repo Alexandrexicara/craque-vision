@@ -274,7 +274,11 @@ exports.getPlaybackUrl = async (req, res) => {
     } else if (!allowed && isOwnerAthlete) {
       allowed = true;
     } else if (!allowed && user?.user_type === 'athlete' && !user.club_tenant_id && video.visibility === 'public' && video.status === 'approved' && !video.club_tenant_id) {
-      allowed = true;
+      const athlete = await Athlete.findByUserId(req.userId);
+      if (athlete) {
+        const ownVideos = await Video.findByAthleteIdAll(athlete.id);
+        allowed = ownVideos.length > 0;
+      }
     } else if (!allowed && video.visibility === 'public' && video.status === 'approved') {
       if (video.club_tenant_id) {
         if (user?.user_type === 'club' && Number(user.club_tenant_id) === Number(video.club_tenant_id)) {
