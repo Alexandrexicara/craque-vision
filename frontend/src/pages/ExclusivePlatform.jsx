@@ -1,8 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Building2, CheckCircle, Copy, ExternalLink, Image, Link2, ShieldCheck, Wrench } from 'lucide-react';
 
 const ExclusivePlatform = () => {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
 
   const copyExample = async () => {
     const url = 'https://craque-vision.netlify.app/clube/seu-clube';
@@ -78,7 +80,7 @@ const ExclusivePlatform = () => {
           <p className="text-gray-400">Manutenção mensal</p>
           <p className="text-3xl font-bold text-white my-2">R$ 1.000,00/mês</p>
           <p className="text-gray-400 text-sm max-w-2xl mx-auto mb-7">A contratação e o início da implantação serão confirmados após análise dos dados do clube e formalização das condições comerciais.</p>
-          <button onClick={() => navigate('/register?tipo=club&plano=plataforma_exclusiva')} className="btn-primary px-8 py-4 inline-flex items-center justify-center gap-2">Tenho interesse em contratar</button>
+          <button onClick={() => navigate(isAuthenticated && user?.user_type === 'club' ? '/clube/configuracao' : '/register?tipo=club&plano=plataforma_exclusiva')} className="btn-primary px-8 py-4 inline-flex items-center justify-center gap-2">{isAuthenticated && user?.user_type === 'club' ? 'Configurar meu ambiente' : 'Tenho interesse em contratar'}</button>
           <p className="text-gray-500 text-xs mt-4">Este botão inicia o cadastro de interesse. A contratação, o pagamento e a ativação serão tratados após confirmação comercial.</p>
         </section>
       </div>
