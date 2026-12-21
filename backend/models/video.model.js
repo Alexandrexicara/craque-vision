@@ -16,15 +16,16 @@ class Video {
   }
 
   // apply24h: true = aplica delay de 24h (apenas olheiros não-Elite)
-  static async findByAthleteId(athleteId, apply24h = false) {
+  static async findByAthleteId(athleteId, apply24h = false, tenantId = null) {
     const query = `
-      SELECT * FROM videos 
-      WHERE athlete_id = $1
-      AND status = 'approved' AND visibility = 'public'
-      ${apply24h ? "AND created_at <= NOW() - INTERVAL '24 hours'" : ''}
-      ORDER BY created_at DESC
+      SELECT v.* FROM videos v
+      JOIN athletes a ON v.athlete_id = a.id
+      WHERE v.athlete_id = $1 AND a.club_tenant_id IS NOT DISTINCT FROM $2
+      AND v.status = 'approved' AND v.visibility = 'public'
+      ${apply24h ? "AND v.created_at <= NOW() - INTERVAL '24 hours'" : ''}
+      ORDER BY v.created_at DESC
     `;
-    const result = await pool.query(query, [athleteId]);
+    const result = await pool.query(query, [athleteId, tenantId]);
     return result.rows;
   }
 
@@ -39,15 +40,15 @@ class Video {
     return result.rows;
   }
 
-  static async findById(id) {
+  static async findById(id, tenantId = null) {
     const query = `
       SELECT v.*, a.user_id, u.name as athlete_name
       FROM videos v
       JOIN athletes a ON v.athlete_id = a.id
       JOIN users u ON a.user_id = u.id
-      WHERE v.id = $1
+      WHERE v.id = $1 AND a.club_tenant_id IS NOT DISTINCT FROM $2
     `;
-    const result = await pool.query(query, [id]);
+    const result = await pool.query(query, [id, tenantId]);
     return result.rows[0];
   }
 
