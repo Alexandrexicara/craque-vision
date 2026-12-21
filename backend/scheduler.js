@@ -34,6 +34,7 @@ async function checkExclusivePlatformMaintenance() {
            mp_status IN ('cancelled', 'paused')
            OR (mp_status = 'authorized' AND mp_next_payment_date IS NOT NULL
                AND mp_next_payment_date < NOW() - INTERVAL '3 days')
+           OR (mp_overdue_since IS NOT NULL AND mp_overdue_since < NOW() - INTERVAL '3 days')
          )
        RETURNING id, slug
     `);
