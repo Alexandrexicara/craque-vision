@@ -98,7 +98,7 @@ exports.getClubDashboard = async (req, res) => {
       return res.status(403).json({ error: 'Assinatura necessária ou ambiente exclusivo ainda não ativado.' });
     }
     const recentAthletes = await Athlete.search({}, tenantId);
-    const featuredVideos = await require('../models/video.model').getFeatured(4, false, tenantId); // respeita o ambiente do clube
+    const featuredVideos = (await require('../models/video.model').getFeatured(4, false, tenantId)).map(({ video_url, ...video }) => ({ ...video, video_url: null })); // respeita o ambiente do clube e não expõe a URL de mídia
 
     res.json({
       recent_athletes: recentAthletes.slice(0, 6),
