@@ -39,6 +39,10 @@ exports.getProfile = async (req, res) => {
 exports.getAthleteById = async (req, res) => {
   try {
     const { id } = req.params;
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      if (!own || Number(own.id) !== Number(id)) return res.status(404).json({ error: 'Atleta não encontrado.' });
+    }
     const athlete = await Athlete.findById(id, req.user?.club_tenant_id || null);
 
     if (!athlete) {
@@ -72,6 +76,10 @@ exports.updateProfile = async (req, res) => {
 
 exports.searchAthletes = async (req, res) => {
   try {
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      return res.json(own ? [own] : []);
+    }
     const filters = req.query;
     const athletes = await Athlete.search(filters, req.user?.club_tenant_id || null);
     res.json(athletes);
@@ -82,6 +90,10 @@ exports.searchAthletes = async (req, res) => {
 
 exports.getAllAthletes = async (req, res) => {
   try {
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      return res.json(own ? [own] : []);
+    }
     const athletes = await Athlete.search({}, req.user?.club_tenant_id || null);
     res.json(athletes);
   } catch (error) {
