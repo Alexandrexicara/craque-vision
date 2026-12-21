@@ -58,6 +58,20 @@ async function migrateExclusivePlatform() {
   await pool.query('CREATE INDEX IF NOT EXISTS athletes_club_tenant_id_idx ON athletes(club_tenant_id)');
   await pool.query('CREATE INDEX IF NOT EXISTS videos_club_tenant_id_idx ON videos(club_tenant_id)');
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS video_upload_tokens (
+      jti UUID PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      public_id TEXT NOT NULL,
+      format VARCHAR(20) NOT NULL,
+      version BIGINT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS video_upload_tokens_expiry_idx ON video_upload_tokens(expires_at)');
+
+  await pool.query(`
     CREATE OR REPLACE FUNCTION update_club_tenants_updated_at()
     RETURNS TRIGGER AS $$
     BEGIN
