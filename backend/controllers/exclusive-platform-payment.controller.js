@@ -178,6 +178,14 @@ exports.createMaintenanceSubscription = async (req, res) => {
       const current = await mercadopago('/preapproval/' + encodeURIComponent(tenant.mp_preapproval_id));
       if (current.status === 'authorized') return res.json({ status: 'authorized', message: 'A manutenção mensal já está autorizada.' });
     }
+    if (tenant.mp_preapproval_id && tenant.mp_status === 'pending') {
+      try {
+        const pending = await mercadopago('/preapproval/' + encodeURIComponent(tenant.mp_preapproval_id));
+        if (pending.status === 'pending' && pending.init_point) {
+          return res.json({ authorization_url: pending.init_point, preapproval_id: String(pending.id), amount: Number(tenant.monthly_price || 1000), currency: 'BRL', status: 'pending', reused: true });
+        }
+      } catch (_) { /* assinatura pendente não pode ser consultada; recria abaixo */ }
+    }
     const payerEmail = String(tenant.owner_email || '').trim();
     if (!payerEmail) throw fail('O cadastro do clube precisa ter um e-mail válido para a assinatura.', 400);
     const reference = 'cvclub-maintenance-' + tenant.id;
@@ -240,6 +248,7 @@ exports.sumupWebhook = async (req, res) => {
     const checkout = await sumup('/v0.1/checkouts/' + encodeURIComponent(checkoutId));
     const handled = await settleSetup(checkout);
     if (!handled) return res.sendStatus(204);
+    if (req.method === 'GET') return res.redirect(FRONTEND_URL() + '/clube/configuracao?setup_payment=return');
     return res.sendStatus(204);
   } catch (error) {
     console.error('Exclusive SumUp webhook:', error.message);
