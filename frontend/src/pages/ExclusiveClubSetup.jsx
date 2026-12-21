@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Building2, Upload, Save, Copy, ArrowLeft, ShieldCheck } from 'lucide-react';
+import api from '../services/api';
+
+export default function ExclusiveClubSetup() {
+  const [tenant, setTenant] = useState(null);
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [sponsorUrl, setSponsorUrl] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const load = async () => {
+    try {
+      const { data } = await api.get('/club-tenants/me');
+      setTenant(data.tenant);
+      if (data.tenant) {
+        setName(data.tenant.name || '');
+        setSlug(data.tenant.slug || '');
+        setSponsorUrl(data.tenant.sponsor_url || '');
+      }
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível carregar sua configuração.');
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setError(''); setMessage(''); setSaving(true);
+    try {
+      if (!tenant) {
+        const { data } = await api.post('/club-tenants/me', { name, slug });
+        setTenant(data.tenant);
+        setMessage(data.message || 'Configuração inicial criada.');
+      } else {
+        const { data } = await api.patch('/club-tenants/me/branding', { name, sponsor_url: sponsorUrl || null });
+        setTenant(data.tenant);
+        setMessage(data.message || 'Dados salvos.');
+      }
+      await load();
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível salvar os dados.');
+    } finally { setSaving(false); }
+  };
+
+  const upload = async (kind, file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setError('Cada imagem pode ter no máximo 5 MB.'); return; }
+    setError(''); setMessage(''); setUploading(kind);
+    try {
+      const body = new FormData(); body.append('image', file);
+      const { data } = await api.post('/club-tenants/me/assets/' + kind, body);
+      setTenant(data.tenant);
+      setMessage(data.message);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Falha ao enviar a imagem.');
+    } finally { setUploading(''); }
+  };
+
+  const copyAddress = async () => {
+    if (!tenant?.slug) return;
+    const address = window.location.origin + '/clube/' + tenant.slug;
+    try { await navigator.clipboard.writeText(address); setMessage('Endereço copiado. A página pública só ficará disponível após ativação.'); }
+    catch { setMessage(address); }
+  };
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-300">Carregando configuração...</div>;
+
+  return <div className="min-h-screen py-10"><div className="container mx-auto px-4 max-w-4xl">
+    <Link to="/planos" className="inline-flex items-center gap-2 text-accent mb-7"><ArrowLeft size={18}/> Voltar aos planos</Link>
+    <div className="card p-7 md:p-9">
+      <div className="flex items-center gap-3 mb-3"><Building2 className="text-accent" size={30}/><h1 className="text-3xl font-bold text-white">Configuração do clube</h1></div>
+      <p className="text-gray-400 mb-7">Cadastre os dados e personalize a identidade visual do seu ambiente exclusivo.</p>
+      {error && <div className="rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 p-3 mb-5">{error}</div>}
+      {message && <div className="rounded-lg bg-green-500/10 border border-green-500/30 text-green-300 p-3 mb-5">{message}</div>}
+      <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+        <label className="text-gray-300 text-sm md:col-span-2">Nome do clube
+          <input value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={180} disabled={!!tenant} className="mt-2 w-full rounded-lg bg-primary-dark border border-gray-600 p-3 text-white disabled:opacity-70" placeholder="Ex.: Grêmio" />
+        </label>
+        <label className="text-gray-300 text-sm md:col-span-2">Endereço exclusivo (slug)
+          <input value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,''))} required minLength={3} maxLength={80} disabled={!!tenant} className="mt-2 w-full rounded-lg bg-primary-dark border border-gray-600 p-3 text-white disabled:opacity-70" placeholder="gremio" />
+          <span className="block mt-1 text-xs text-gray-500">Será usado no endereço /clube/{slug || 'seu-clube'}. Depois de criado, não poderá ser alterado nesta tela.</span>
+        </label>
+        {tenant && <label className="text-gray-300 text-sm md:col-span-2">Link do patrocinador (opcional)
+          <input type="url" value={sponsorUrl} onChange={e=>setSponsorUrl(e.target.value)} className="mt-2 w-full rounded-lg bg-primary-dark border border-gray-600 p-3 text-white" placeholder="https://site-do-patrocinador.com.br" />
+        </label>}
+        <div className="md:col-span-2"><button disabled={saving} className="btn-primary rounded-lg px-6 py-3 inline-flex items-center gap-2"><Save size={18}/>{saving ? 'Salvando...' : tenant ? 'Salvar dados' : 'Criar configuração'}</button></div>
+      </form>
+      {tenant && <div className="mt-8 border-t border-gray-700 pt-7">
+        <h2 className="text-xl font-bold text-white mb-2">Identidade visual</h2>
+        <p className="text-gray-400 text-sm mb-5">Imagens JPG, PNG ou WebP de até 5 MB. Cada arquivo é enviado para uma pasta própria do clube.</p>
+        <div className="grid gap-5 md:grid-cols-3">
+          {[['logo','Logotipo','logo_url'],['cover','Imagem de capa','cover_url'],['sponsor','Imagem do patrocinador','sponsor_image_url']].map(([kind,label,field])=><div key={kind} className="rounded-xl bg-primary-dark/60 border border-gray-700 p-4">
+            <h3 className="text-white font-semibold mb-3">{label}</h3>
+            {tenant[field] ? <img src={tenant[field]} alt={label} className="w-full h-32 object-contain rounded-lg mb-3 bg-black/20"/> : <div className="w-full h-32 rounded-lg border border-dashed border-gray-600 flex items-center justify-center text-gray-500 mb-3">Sem imagem</div>}
+            <label className="btn-secondary rounded-lg px-3 py-2 flex items-center justify-center gap-2 cursor-pointer text-sm">{uploading===kind ? 'Enviando...' : <><Upload size={16}/> Enviar imagem</>}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading!==''} onChange={e=>upload(kind,e.target.files?.[0])}/></label>
+          </div>)}
+        </div>
+        <div className="mt-6 rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4 text-yellow-200 text-sm flex gap-3"><ShieldCheck size={20} className="shrink-0"/><span>Status atual: <strong>{tenant.status}</strong>. Esta configuração ainda não ativa a plataforma, não confirma contratação e não libera a captação pública de atletas.</span></div>
+        <button onClick={copyAddress} className="mt-5 btn-secondary rounded-lg px-5 py-3 inline-flex items-center gap-2"><Copy size={17}/> Copiar endereço reservado</button>
+      </div>}
+    </div>
+  </div></div>;
+}
