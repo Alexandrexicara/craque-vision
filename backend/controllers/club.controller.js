@@ -31,16 +31,21 @@ exports.subscribe = async (req, res) => {
       return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
     }
 
+    // Nunca ativar uma assinatura com dados enviados pelo navegador.
+    // A liberação ocorre somente após confirmação do provedor ou aprovação administrativa.
+    const expiresAt = new Date();
+    expiresAt.setMonth(expiresAt.getMonth() + 1);
     const subscription = await Subscription.create({
       user_id: userId,
       plan_name,
-      status: 'active',
-      expires_at,
-      payment_id
+      status: 'pending_payment',
+      expires_at: expiresAt,
+      payment_id: null,
+      payment_status: 'pending'
     });
 
-    res.status(201).json({
-      message: 'Assinatura criada com sucesso',
+    res.status(202).json({
+      message: 'Assinatura registrada como pendente. O acesso só será liberado após a confirmação do pagamento.',
       subscription
     });
   } catch (error) {
