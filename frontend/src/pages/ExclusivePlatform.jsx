@@ -58,7 +58,7 @@ const ExclusivePlatform = () => {
             <div className="flex gap-3"><Image className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Identidade visual</h3><p className="text-gray-400 text-sm">Logotipo, imagem de capa e imagem institucional do clube.</p></div></div>
             <div className="flex gap-3"><ExternalLink className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Patrocinador</h3><p className="text-gray-400 text-sm">Imagem de divulgação e URL opcional para direcionar ao patrocinador.</p></div></div>
             <div className="flex gap-3"><Link2 className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Divulgação própria</h3><p className="text-gray-400 text-sm">O clube será responsável por divulgar seu endereço e atrair atletas.</p></div></div>
-            <div className="flex gap-3"><ShieldCheck className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Ambiente privado</h3><p className="text-gray-400 text-sm">Os dados e vídeos recebidos nesse ambiente serão separados dos demais clubes e da plataforma global.</p></div></div>
+            <div className="flex gap-3"><ShieldCheck className="w-6 h-6 text-accent shrink-0" /><div><h3 className="text-white font-semibold">Base exclusiva e isolada</h3><p className="text-gray-400 text-sm">Os cadastros, perfis e consultas de atletas e vídeos ficam vinculados ao ambiente do clube, separados da base global e dos demais clubes.</p></div></div>
           </div>
         </section>
 
