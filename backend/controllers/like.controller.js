@@ -15,6 +15,13 @@ async function hasLikeAccess(req) {
 }
 
 const tenantId = (req) => req.user?.club_tenant_id || null;
+async function findAccessibleVideo(req, id) {
+  const video = await Video.findById(id, tenantId(req));
+  if (!video) return null;
+  if (req.user?.user_type === 'athlete' && req.user.club_tenant_id &&
+      Number(video.user_id) !== Number(req.userId)) return null;
+  return video;
+}
 
 exports.likeVideo = async (req, res) => {
   try {
@@ -26,7 +33,7 @@ exports.likeVideo = async (req, res) => {
       return res.status(403).json({ error: 'Assinatura necessária para curtir vídeos' });
     }
 
-    const video = await Video.findById(video_id, tenantId(req));
+    const video = await findAccessibleVideo(req, video_id);
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     const existing = await Like.findByUserAndVideo(userId, video_id);
@@ -51,7 +58,7 @@ exports.unlikeVideo = async (req, res) => {
   try {
     const userId = req.userId;
     const { videoId } = req.params;
-    const video = await Video.findById(videoId, tenantId(req));
+    const video = await findAccessibleVideo(req, videoId);
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     await Like.delete(userId, videoId);
