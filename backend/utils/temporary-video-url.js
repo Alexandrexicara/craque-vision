@@ -4,7 +4,7 @@ function getCloudinaryVideoIdentity(deliveryUrl) {
   if (!deliveryUrl) throw new Error('Endereço do vídeo não informado.');
   let parsed;
   try { parsed = new URL(deliveryUrl); } catch { throw new Error('Endereço do vídeo inválido.'); }
-  if (!/(^|\\.)cloudinary\\.com$/i.test(parsed.hostname)) {
+  if (!/(^|\.)cloudinary\.com$/i.test(parsed.hostname)) {
     throw new Error('Este vídeo não está armazenado em uma origem privada compatível.');
   }
 
@@ -19,7 +19,7 @@ function getCloudinaryVideoIdentity(deliveryUrl) {
 
   let assetParts = parts.slice(videoIndex + 2);
   assetParts = assetParts.filter((part, index) => !(index === 0 && /^s--[^/]+--$/.test(part)));
-  assetParts = assetParts.filter((part, index) => !(index === 0 && /^v\\d+$/.test(part)));
+  assetParts = assetParts.filter((part, index) => !(index === 0 && /^v\d+$/.test(part)));
   if (!assetParts.length) throw new Error('Identificador do vídeo não encontrado.');
 
   const filename = assetParts.pop();
