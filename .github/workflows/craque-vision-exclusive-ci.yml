@@ -1,6 +1,8 @@
 name: Craque Vision branch validation
 
 on:
+  push:
+    branches: [feature/plataforma-exclusiva-personalizada]
   pull_request:
     branches: [main]
     paths:
