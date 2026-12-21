@@ -81,6 +81,10 @@ exports.getAthleteVideos = async (req, res) => {
   try {
     const { athleteId } = req.params;
     const user = req.user;
+    if (user.user_type === 'athlete' && user.club_tenant_id) {
+      const own = await Athlete.findByUserId(user.id);
+      if (!own || Number(own.id) !== Number(athleteId)) return res.status(404).json({ error: 'Atleta não encontrado.' });
+    }
 
     // 24h se aplica a TODO olheiro (normal e Elite)
     // Clubes, atletas e admin veem imediatamente
@@ -98,8 +102,8 @@ exports.getVideoById = async (req, res) => {
     const { id } = req.params;
     const video = await Video.findById(id, req.user?.club_tenant_id || null);
 
-    if (!video) {
-      return res.status(404).json({ error: 'Vídeo não encontrado' });
+    if (!video || (req.user?.user_type === 'athlete' && req.user.club_tenant_id && Number(video.user_id) !== Number(req.userId))) {
+      return res.status(404).json({ error: 'Vídeo não encontrado.' });
     }
 
     // Vídeos patrocinados permanecem privados até o clube destinatário publicar.
@@ -129,6 +133,11 @@ exports.getFeaturedVideos = async (req, res) => {
     // Clubes, atletas e admin veem imediatamente
     let apply24h = user ? (user.user_type === 'scout') : false;
 
+    if (user?.user_type === 'athlete' && user.club_tenant_id) {
+      const athlete = await Athlete.findByUserId(user.id);
+      const ownVideos = athlete ? await Video.findByAthleteId(athlete.id, false, user.club_tenant_id) : [];
+      return res.json(ownVideos.slice(0, limit));
+    }
     const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
     res.json(videos);
   } catch (error) {
@@ -170,7 +179,12 @@ exports.getPublicFeaturedVideos = async (req, res) => {
       }
     }
 
-    const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
+    const videos = user?.user_type === 'athlete' && user.club_tenant_id
+      ? await (async () => {
+          const athlete = await Athlete.findByUserId(user.id);
+          return athlete ? Video.findByAthleteId(athlete.id, false, user.club_tenant_id) : [];
+        })()
+      : await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
 
     // Remove video_url para quem não pode assistir
     const safeVideos = videos.map(v => {
