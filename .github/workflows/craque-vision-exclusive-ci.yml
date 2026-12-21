@@ -41,8 +41,13 @@ jobs:
           node --check backend/controllers/club.controller.js
           node --check backend/controllers/club-tenant.controller.js
           node --check backend/controllers/video.controller.js
+          node --check backend/controllers/sponsorship.controller.js
+          node --check backend/controllers/like.controller.js
           node --check backend/models/athlete.model.js
           node --check backend/models/user.model.js
           node --check backend/models/video.model.js
+          node --check backend/models/favorite.model.js
+          node --check backend/middleware/subscription.middleware.js
+          node --check backend/mcp.js
           node --check backend/routes/athlete.routes.js
           node --check backend/server.js
