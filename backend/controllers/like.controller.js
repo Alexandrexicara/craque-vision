@@ -18,8 +18,31 @@ const tenantId = (req) => req.user?.club_tenant_id || null;
 async function findAccessibleVideo(req, id) {
   const video = await Video.findById(id, tenantId(req));
   if (!video) return null;
-  if (req.user?.user_type === 'athlete' && req.user.club_tenant_id &&
-      Number(video.user_id) !== Number(req.userId)) return null;
+
+  const isOwnerAthlete = req.user?.user_type === 'athlete' &&
+    Number(video.user_id) === Number(req.userId);
+  if (req.user?.user_type === 'athlete' && req.user.club_tenant_id && !isOwnerAthlete) return null;
+
+  const visibility = video.visibility || 'public';
+  if (visibility === 'sponsor_private') {
+    let allowed = req.user?.user_type === 'admin' || isOwnerAthlete;
+    if (!allowed && req.user?.user_type === 'club' &&
+        Number(video.sponsor_club_user_id) === Number(req.userId)) {
+      const sponsorPlan = await pool.query(
+        `SELECT id FROM subscriptions
+         WHERE user_id = $1 AND plan_name = 'club_sponsor'
+           AND status = 'active' AND payment_status = 'approved'
+           AND expires_at > NOW()
+         ORDER BY created_at DESC LIMIT 1`,
+        [req.userId]
+      );
+      allowed = Boolean(sponsorPlan.rows[0]);
+    }
+    if (!allowed) return null;
+  } else if (visibility !== 'public' || video.status !== 'approved') {
+    if (!isOwnerAthlete && req.user?.user_type !== 'admin') return null;
+  }
+
   return video;
 }
 
