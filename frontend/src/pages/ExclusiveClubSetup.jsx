@@ -13,6 +13,8 @@ export default function ExclusiveClubSetup() {
   const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [billing, setBilling] = useState(null);
+  const [billingLoading, setBillingLoading] = useState(false);
 
   const load = async () => {
     try {
@@ -28,7 +30,44 @@ export default function ExclusiveClubSetup() {
     } finally { setLoading(false); }
   };
 
+  const refreshBilling = async () => {
+    setBillingLoading(true);
+    try {
+      const { data } = await api.get('/club-tenants/me/billing-status');
+      setBilling(data);
+      return data;
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível consultar os pagamentos.');
+      return null;
+    } finally { setBillingLoading(false); }
+  };
+
+  const startSetupPayment = async () => {
+    setError(''); setMessage(''); setBillingLoading(true);
+    try {
+      const { data } = await api.post('/club-tenants/me/setup-checkout');
+      if (data.checkout_url) window.location.assign(data.checkout_url);
+      else setMessage('Checkout da SumUp criado, mas o link não foi retornado.');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível iniciar o pagamento da implantação.');
+      setBillingLoading(false);
+    }
+  };
+
+  const startMaintenance = async () => {
+    setError(''); setMessage(''); setBillingLoading(true);
+    try {
+      const { data } = await api.post('/club-tenants/me/maintenance-subscription');
+      if (data.authorization_url) window.location.assign(data.authorization_url);
+      else setMessage(data.message || 'Assinatura mensal consultada.');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível iniciar a assinatura mensal.');
+      setBillingLoading(false);
+    }
+  };
+
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (tenant) refreshBilling(); }, [tenant?.id]);
 
   const save = async (event) => {
     event.preventDefault();
@@ -104,6 +143,29 @@ export default function ExclusiveClubSetup() {
           </div>)}
         </div>
         <div className="mt-6 rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4 text-yellow-200 text-sm flex gap-3"><ShieldCheck size={20} className="shrink-0"/><span>Status atual: <strong>{tenant.status}</strong>. Esta configuração ainda não ativa a plataforma, não confirma contratação e não libera a captação pública de atletas.</span></div>
+        <section className="mt-8 border-t border-gray-700 pt-7">
+          <h2 className="text-xl font-bold text-white mb-2">Contratação e pagamentos</h2>
+          <p className="text-gray-400 text-sm mb-5">A implantação é paga uma única vez pela SumUp. A manutenção é uma assinatura mensal recorrente pelo Mercado Pago. O endereço público só será ativado depois da confirmação dos dois pagamentos.</p>
+          {billing && <div className="grid gap-3 md:grid-cols-2 mb-5">
+            <div className="rounded-lg border border-gray-700 bg-primary-dark/50 p-4">
+              <p className="text-gray-400 text-sm">Implantação — SumUp</p>
+              <p className="text-white text-2xl font-bold">R$ {Number(billing.setup.amount).toLocaleString('pt-BR', {minimumFractionDigits:2})}</p>
+              <p className="text-sm text-gray-300 mt-1">Situação: {billing.setup.status === 'paid' ? 'Pago' : billing.setup.status === 'review' ? 'Em análise' : 'Aguardando pagamento'}</p>
+              {billing.setup.status !== 'paid' && <button onClick={startSetupPayment} disabled={billingLoading} className="btn-primary rounded-lg px-4 py-2 mt-3 disabled:opacity-50">{billingLoading ? 'Aguarde...' : 'Pagar implantação pela SumUp'}</button>}
+            </div>
+            <div className="rounded-lg border border-gray-700 bg-primary-dark/50 p-4">
+              <p className="text-gray-400 text-sm">Manutenção mensal — Mercado Pago</p>
+              <p className="text-white text-2xl font-bold">R$ {Number(billing.maintenance.amount).toLocaleString('pt-BR', {minimumFractionDigits:2})}/mês</p>
+              <p className="text-sm text-gray-300 mt-1">Situação: {billing.maintenance.status === 'authorized' ? 'Assinatura autorizada' : billing.maintenance.status === 'paused' ? 'Pausada' : billing.maintenance.status === 'cancelled' ? 'Cancelada' : 'Aguardando autorização'}</p>
+              {billing.maintenance.status !== 'authorized' && <button onClick={startMaintenance} disabled={billingLoading} className="btn-secondary rounded-lg px-4 py-2 mt-3 disabled:opacity-50">{billingLoading ? 'Aguarde...' : 'Autorizar manutenção no Mercado Pago'}</button>}
+            </div>
+          </div>}
+          <div className="flex flex-wrap items-center gap-3">
+            <button onClick={refreshBilling} disabled={billingLoading} className="btn-secondary rounded-lg px-4 py-2 disabled:opacity-50">{billingLoading ? 'Consultando...' : 'Atualizar situação dos pagamentos'}</button>
+            {billing && <span className="text-sm text-gray-300">Status do ambiente: <strong className="text-white">{billing.status}</strong>{billing.activated ? ' — plataforma ativa' : ' — ainda não ativada'}</span>}
+          </div>
+          <p className="text-gray-500 text-xs mt-3">Não informe nem compartilhe tokens bancários nesta tela. As credenciais ficam somente no ambiente seguro do backend.</p>
+        </section>
         <button onClick={copyAddress} className="mt-5 btn-secondary rounded-lg px-5 py-3 inline-flex items-center gap-2"><Copy size={17}/> Copiar endereço reservado</button>
       </div>}
     </div>
