@@ -44,13 +44,30 @@ async function checkExclusivePlatformMaintenance() {
   }
 }
 
+// Remove tokens de upload consumidos ou expirados há mais de um dia.
+async function cleanupExpiredVideoUploadTokens() {
+  try {
+    const pool = require('./config/database');
+    const result = await pool.query(`
+      DELETE FROM video_upload_tokens
+       WHERE expires_at < NOW() - INTERVAL '1 day'
+          OR consumed_at < NOW() - INTERVAL '1 day'
+    `);
+    if (result.rowCount) console.log(`🧹 ${result.rowCount} token(s) antigo(s) de upload removido(s).`);
+  } catch (error) {
+    console.error('Erro ao limpar tokens antigos de upload:', error.message);
+  }
+}
+
 // Executa imediatamente ao iniciar e depois a cada 1 hora
 function startScheduler() {
   console.log('⏰ Scheduler de verificação de assinaturas iniciado (a cada 1h)');
   checkExpiredSubscriptions();
   checkExclusivePlatformMaintenance();
+  cleanupExpiredVideoUploadTokens();
   setInterval(checkExpiredSubscriptions, 60 * 60 * 1000);
   setInterval(checkExclusivePlatformMaintenance, 60 * 60 * 1000);
+  setInterval(cleanupExpiredVideoUploadTokens, 60 * 60 * 1000);
 }
 
-module.exports = { startScheduler, checkExpiredSubscriptions, checkExclusivePlatformMaintenance };
+module.exports = { startScheduler, checkExpiredSubscriptions, checkExclusivePlatformMaintenance, cleanupExpiredVideoUploadTokens };
