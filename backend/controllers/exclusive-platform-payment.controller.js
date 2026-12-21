@@ -34,6 +34,30 @@ async function mercadopago(path, options = {}) {
   return data;
 }
 
+function verifyMercadoPagoSignature(req, notificationId) {
+  const secret = String(process.env.MP_WEBHOOK_SECRET || '').trim();
+  if (!secret) return null;
+  const signature = String(req.headers['x-signature'] || '');
+  const requestId = String(req.headers['x-request-id'] || '');
+  if (!signature) return false;
+  const parts = {};
+  for (const item of signature.split(',')) {
+    const [key, value] = item.split('=', 2);
+    if (key && value) parts[key.trim()] = value.trim();
+  }
+  const dataId = String(req.query?.['data.id'] || notificationId || '').toLowerCase();
+  const manifest = [
+    dataId ? 'id:' + dataId + ';' : '',
+    requestId ? 'request-id:' + requestId + ';' : '',
+    parts.ts ? 'ts:' + parts.ts + ';' : ''
+  ].join('');
+  if (!parts.v1 || !manifest) return false;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+  const receivedBuffer = Buffer.from(parts.v1, 'hex');
+  const expectedBuffer = Buffer.from(expected, 'hex');
+  return receivedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(receivedBuffer, expectedBuffer);
+}
+
 async function getTenant(userId) {
   const result = await pool.query(
     'SELECT t.*, u.email AS owner_email FROM club_tenants t JOIN users u ON u.id = t.owner_user_id WHERE t.owner_user_id = $1 LIMIT 1',
@@ -260,8 +284,11 @@ exports.sumupWebhook = async (req, res) => {
 exports.mercadoPagoWebhook = async (req, res) => {
   try {
     const topic = String(req.body?.type || req.body?.topic || req.query?.type || req.query?.topic || '');
-    const id = String(req.body?.data?.id || req.query?.['data.id'] || req.query?.id || '');
+    const id = String(req.query?.['data.id'] || req.body?.data?.id || req.query?.id || '');
     if (!id) return res.sendStatus(200);
+    const signatureValid = verifyMercadoPagoSignature(req, id);
+    if (signatureValid === null) return res.status(503).json({ error: 'Configure MP_WEBHOOK_SECRET no Render para validar as notificações do Mercado Pago.' });
+    if (!signatureValid) return res.sendStatus(401);
 
     // Faturas de assinatura: consultar /authorized_payments/{id} na API oficial.
     if (topic === 'subscription_authorized_payment') {
