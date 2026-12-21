@@ -176,6 +176,9 @@ exports.getPublicFeaturedVideos = async (req, res) => {
           canWatch = await Subscription.isActive(user.id);
         }
         apply24h = (user.user_type === 'scout');
+        if (user.user_type === 'club' && user.club_tenant_id && !canWatch) {
+          return res.json({ videos: [], canWatch: false });
+        }
       }
     }
 
