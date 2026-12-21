@@ -187,29 +187,34 @@ exports.getPendingSubscriptions = async (req, res) => {
 
 exports.confirmPayment = async (req, res) => {
   try {
-    const { payment_id, type, plan_name, expires_at, user_id } = req.body;
-    const targetUserId = user_id || req.userId;
-
-    if (type === 'subscription') {
-      const subscription = await Subscription.create({
-        user_id: targetUserId,
-        plan_name,
-        status: 'pending_payment',
-        expires_at: expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        payment_id,
-        payment_status: 'pending'
-      });
-
-      return res.json({
-        message: 'Assinatura criada. Envie o comprovante para ativação.',
-        subscription
-      });
+    const { type, plan_name } = req.body;
+    if (type !== 'subscription') {
+      return res.status(400).json({ error: 'Tipo de pagamento inválido.' });
+    }
+    const plan = SUBSCRIPTION_PLANS[plan_name];
+    if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
+    if (plan_name === 'scout_pro' && req.user?.user_type !== 'scout') {
+      return res.status(403).json({ error: 'O plano Olheiro é exclusivo para contas de olheiro.' });
+    }
+    if (['elite_club', 'club_sponsor'].includes(plan_name) && req.user?.user_type !== 'club') {
+      return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
     }
 
-    res.json({
-      message: 'Pagamento registrado',
-      payment_id,
-      type
+    // IDs, datas e status enviados pelo navegador não podem atribuir pagamento
+    // nem criar uma assinatura em nome de outra conta.
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const subscription = await Subscription.create({
+      user_id: req.userId,
+      plan_name,
+      status: 'pending_payment',
+      expires_at: expiresAt,
+      payment_id: null,
+      payment_status: 'pending'
+    });
+
+    return res.status(202).json({
+      message: 'Assinatura pendente. Envie o comprovante ou conclua o checkout para solicitar a ativação.',
+      subscription
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
