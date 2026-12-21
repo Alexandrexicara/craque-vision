@@ -41,7 +41,7 @@ exports.getAthleteById = async (req, res) => {
   try {
     const { id } = req.params;
     if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
-      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
       if (!active.rows[0]) return res.status(404).json({ error: 'Ambiente exclusivo indisponível.' });
     }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
@@ -82,7 +82,7 @@ exports.updateProfile = async (req, res) => {
 exports.searchAthletes = async (req, res) => {
   try {
     if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
-      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
       if (!active.rows[0]) return res.json([]);
     }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
@@ -100,7 +100,7 @@ exports.searchAthletes = async (req, res) => {
 exports.getAllAthletes = async (req, res) => {
   try {
     if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
-      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
       if (!active.rows[0]) return res.json([]);
     }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
