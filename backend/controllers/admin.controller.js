@@ -54,7 +54,7 @@ exports.getAllVideos = async (req, res) => {
       ORDER BY v.created_at DESC
     `;
     const result = await pool.query(query);
-    res.json(result.rows);
+    res.json(result.rows.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -84,7 +84,7 @@ exports.approveVideo = async (req, res) => {
     const result = await pool.query(query, ['approved', id]);
     res.json({
       message: 'Vídeo aprovado',
-      video: result.rows[0]
+      video: result.rows[0] ? (({ video_url, ...video }) => ({ ...video, video_url: null }))(result.rows[0]) : null
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -102,7 +102,7 @@ exports.rejectVideo = async (req, res) => {
     const result = await pool.query(query, ['rejected', reason, id]);
     res.json({
       message: 'Vídeo rejeitado',
-      video: result.rows[0]
+      video: result.rows[0] ? (({ video_url, ...video }) => ({ ...video, video_url: null }))(result.rows[0]) : null
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
