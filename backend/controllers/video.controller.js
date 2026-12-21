@@ -82,7 +82,7 @@ exports.getAthleteVideos = async (req, res) => {
     // Clubes, atletas e admin veem imediatamente
     let apply24h = (user.user_type === 'scout');
 
-    const videos = await Video.findByAthleteId(athleteId, apply24h);
+    const videos = await Video.findByAthleteId(athleteId, apply24h, user.club_tenant_id || null);
     res.json(videos);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -92,7 +92,7 @@ exports.getAthleteVideos = async (req, res) => {
 exports.getVideoById = async (req, res) => {
   try {
     const { id } = req.params;
-    const video = await Video.findById(id);
+    const video = await Video.findById(id, req.user?.club_tenant_id || null);
 
     if (!video) {
       return res.status(404).json({ error: 'Vídeo não encontrado' });
