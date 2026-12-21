@@ -426,7 +426,7 @@ const UploadVideo = () => {
                   <label className="block text-sm font-medium text-gray-300">Como deseja enviar?</label>
                   <select value={submissionMode} onChange={e => setSubmissionMode(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
                     <option value="paid">{unlimitedFree ? 'Envio gratuito e ilimitado pelo seu clube' : (quota?.free_remaining > 0 ? `Envio normal — ${quota.free_remaining} envios gratuitos restantes` : 'Envio normal — R$10,00 após a cota gratuita')}</option>
-                    <option value="sponsor" disabled={!activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
+                    <option value="sponsor" disabled={unlimitedFree || !activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
                   </select>
                   {submissionMode === 'sponsor' ? (
                     <>
@@ -439,12 +439,18 @@ const UploadVideo = () => {
                     </>
                   ) : (
                     <>
-                      <select value={preferredClubId} onChange={e => setPreferredClubId(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
-                        <option value="">Sem preferência de clube</option>
-                        {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
-                      </select>
-                      <textarea value={athleteNote} onChange={e => setAthleteNote(e.target.value)} rows={2} placeholder="Mensagem ao clube escolhido (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
-                      <p className="text-sm text-gray-400">No envio normal, o vídeo continua no catálogo geral. A preferência não impede outros clubes de encontrá-lo.</p>
+                      {unlimitedFree ? (
+                        <p className="text-sm text-emerald-300">Seu vídeo será enviado gratuitamente para a base exclusiva do seu clube. Você pode enviar quantos vídeos quiser, sem cobrança por publicação.</p>
+                      ) : (
+                        <>
+                          <select value={preferredClubId} onChange={e => setPreferredClubId(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
+                            <option value="">Sem preferência de clube</option>
+                            {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                          </select>
+                          <textarea value={athleteNote} onChange={e => setAthleteNote(e.target.value)} rows={2} placeholder="Mensagem ao clube escolhido (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
+                          <p className="text-sm text-gray-400">No envio normal, o vídeo continua no catálogo geral. A preferência não impede outros clubes de encontrá-lo.</p>
+                        </>
+                      )}
                     </>
                   )}
                 </div>
