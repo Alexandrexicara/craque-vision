@@ -6,7 +6,7 @@ class Athlete {
       user_id, sport, category, position, weight, height,
       city, state, country, birth_date, dominant_foot,
       current_club, bio, description, goals,
-      whatsapp, instagram, profile_photo
+      whatsapp, instagram, profile_photo, club_tenant_id = null
     } = athleteData;
 
     const query = `
@@ -14,9 +14,9 @@ class Athlete {
         user_id, sport, category, position, weight, height,
         city, state, country, birth_date, dominant_foot,
         current_club, bio, description, goals,
-        whatsapp, instagram, profile_photo
+        whatsapp, instagram, profile_photo, club_tenant_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
       RETURNING *
     `;
 
@@ -24,7 +24,7 @@ class Athlete {
       user_id, sport, category, position, weight, height,
       city, state, country, birth_date, dominant_foot,
       current_club, bio, description, goals,
-      whatsapp, instagram, profile_photo
+      whatsapp, instagram, profile_photo, club_tenant_id
     ];
 
     const result = await pool.query(query, values);
@@ -42,26 +42,26 @@ class Athlete {
     return result.rows[0];
   }
 
-  static async findById(id) {
+  static async findById(id, tenantId = null) {
     const query = `
       SELECT a.*, u.name, u.email, u.avatar
       FROM athletes a 
       JOIN users u ON a.user_id = u.id 
-      WHERE a.id = $1
+      WHERE a.id = $1 AND a.club_tenant_id IS NOT DISTINCT FROM $2
     `;
-    const result = await pool.query(query, [id]);
+    const result = await pool.query(query, [id, tenantId]);
     return result.rows[0];
   }
 
-  static async search(filters) {
+  static async search(filters, tenantId = null) {
     let query = `
       SELECT a.*, u.name, u.avatar
       FROM athletes a 
       JOIN users u ON a.user_id = u.id 
-      WHERE u.is_active = true
+      WHERE u.is_active = true AND a.club_tenant_id IS NOT DISTINCT FROM $1
     `;
-    const values = [];
-    let paramCount = 0;
+    const values = [tenantId];
+    let paramCount = 1;
 
     // Busca unificada: nome, posição, esporte, cidade
     if (filters.q) {
