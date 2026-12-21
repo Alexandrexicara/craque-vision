@@ -52,18 +52,19 @@ class Video {
   }
 
   // apply24h: true = aplica delay de 24h (apenas olheiros não-Elite)
-  static async getFeatured(limit = 6, apply24h = false) {
+  static async getFeatured(limit = 6, apply24h = false, tenantId = null) {
     const query = `
       SELECT v.*, a.user_id, u.name as athlete_name, a.sport
       FROM videos v
       JOIN athletes a ON v.athlete_id = a.id
       JOIN users u ON a.user_id = u.id
       WHERE v.status = 'approved' AND COALESCE(v.visibility, 'public') = 'public'
+      AND a.club_tenant_id IS NOT DISTINCT FROM $2
       ${apply24h ? "AND v.created_at <= NOW() - INTERVAL '24 hours'" : ''}
       ORDER BY v.created_at DESC
       LIMIT $1
     `;
-    const result = await pool.query(query, [limit]);
+    const result = await pool.query(query, [limit, tenantId]);
     return result.rows;
   }
 
