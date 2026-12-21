@@ -77,10 +77,11 @@ exports.resolveSponsoredVideo = async (req, res) => {
     const visibility = action === 'publish' ? 'public' : 'discarded';
     const status = action === 'publish' ? 'approved' : 'rejected';
     const result = await pool.query(`
-      UPDATE videos SET visibility = $1, status = $2, updated_at = NOW()
-      WHERE id = $3 AND sponsor_club_user_id = $4 AND visibility = 'sponsor_private'
-      RETURNING id, status, visibility
-    `, [visibility, status, req.params.videoId, req.userId]);
+      UPDATE videos AS v SET visibility = $1, status = $2, updated_at = NOW()
+      WHERE v.id = $3 AND v.sponsor_club_user_id = $4 AND v.visibility = 'sponsor_private'
+        AND EXISTS (SELECT 1 FROM athletes a WHERE a.id = v.athlete_id AND a.club_tenant_id IS NOT DISTINCT FROM $5)
+      RETURNING v.id, v.status, v.visibility
+    `, [visibility, status, req.params.videoId, req.userId, req.user?.club_tenant_id || null]);
     if (!result.rows[0]) return res.status(404).json({ error: 'Vídeo privado não encontrado para este clube.' });
     res.json({ message: action === 'publish' ? 'Vídeo publicado para a rede.' : 'Vídeo descartado.', video: result.rows[0] });
   } catch (e) { res.status(500).json({ error: e.message }); }
