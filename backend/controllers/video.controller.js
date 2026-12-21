@@ -148,7 +148,7 @@ exports.getFeaturedVideos = async (req, res) => {
     if (user?.user_type === 'athlete' && user.club_tenant_id) {
       const athlete = await Athlete.findByUserId(user.id);
       const ownVideos = athlete ? await Video.findByAthleteId(athlete.id, false, user.club_tenant_id) : [];
-      return res.json(ownVideos.slice(0, limit));
+      return res.json(ownVideos.slice(0, limit).map(({ video_url, ...video }) => ({ ...video, video_url: null })));
     }
     const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
     res.json(videos.map(({ video_url, ...video }) => ({ ...video, video_url: null })));
@@ -218,7 +218,16 @@ exports.getPlaybackUrl = async (req, res) => {
   try {
     const { id } = req.params;
     const user = req.user;
-    const video = await Video.findById(id, user?.club_tenant_id || null);
+    let video;
+    if (user?.user_type === 'admin') {
+      const result = await require('../config/database').query(
+        'SELECT v.*, a.user_id, u.name AS athlete_name FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id WHERE v.id = $1 LIMIT 1',
+        [id]
+      );
+      video = result.rows[0];
+    } else {
+      video = await Video.findById(id, user?.club_tenant_id || null);
+    }
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado.' });
 
     let allowed = user?.user_type === 'admin';
@@ -228,6 +237,8 @@ exports.getPlaybackUrl = async (req, res) => {
       allowed = user?.user_type === 'club' &&
         Number(video.sponsor_club_user_id) === Number(req.userId);
     } else if (!allowed && isOwnerAthlete) {
+      allowed = true;
+    } else if (!allowed && user?.user_type === 'athlete' && !user.club_tenant_id && video.visibility === 'public' && video.status === 'approved' && !video.club_tenant_id) {
       allowed = true;
     } else if (!allowed && video.visibility === 'public' && video.status === 'approved') {
       if (video.club_tenant_id) {
