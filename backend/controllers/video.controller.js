@@ -24,6 +24,9 @@ exports.uploadVideo = async (req, res) => {
     }
 
     const { video_url, thumbnail, title, type, description, payment_proof, preferred_club_id, athlete_note } = req.body;
+    if (athlete.club_tenant_id && preferred_club_id) {
+      return res.status(400).json({ error: 'Atletas de um ambiente exclusivo não podem encaminhar vídeos para clubes de outra base.' });
+    }
     if (preferred_club_id) {
       const clubCheck = await require('../config/database').query("SELECT id FROM users WHERE id = $1 AND user_type = 'club'", [preferred_club_id]);
       if (!clubCheck.rows[0]) return res.status(400).json({ error: 'Clube de preferência inválido.' });
