@@ -1,7 +1,11 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
 
-const API_PUBLIC_URL = () => String(process.env.API_PUBLIC_URL || 'https://craque-vision.onrender.com').replace(/\\/+$/, '');
+const API_PUBLIC_URL = () => {
+  const value = String(process.env.API_PUBLIC_URL || '').trim();
+  if (!value) throw fail('Configure API_PUBLIC_URL no Render com a URL pública real deste backend.', 503);
+  return value.replace(/\\/+$/, '');
+};
 const FRONTEND_URL = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\\/+$/, '');
 
 function fail(message, status = 400) {
