@@ -4,6 +4,7 @@ const { authenticate, authorize } = require('../middleware/auth.middleware');
 const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
 const stream = require('stream');
+const jwt = require('jsonwebtoken');
 
 // Multer com memory storage para enviar buffer ao Cloudinary
 const upload = multer({
@@ -33,15 +34,11 @@ function uploadToCloudinary(buffer, folder, resourceType = 'auto') {
       (error, result) => {
         if (error) return reject(error);
         if (resourceType === 'video') {
-          const signedUrl = cloudinary.url(result.public_id, {
-            resource_type: 'video',
-            type: 'authenticated',
-            version: result.version,
+          return resolve({
+            public_id: result.public_id,
             format: result.format,
-            secure: true,
-            sign_url: true
+            version: result.version
           });
-          return resolve(signedUrl);
         }
         resolve(result.secure_url);
       }
@@ -99,10 +96,16 @@ router.post('/video', authenticate, authorize('athlete'), (req, res) => {
     }
 
     try {
-      const videoUrl = await uploadToCloudinary(req.file.buffer, 'craque-vision/videos', 'video');
+      const asset = await uploadToCloudinary(req.file.buffer, 'craque-vision/videos', 'video');
+      const videoUploadToken = jwt.sign({
+        userId: req.userId,
+        public_id: asset.public_id,
+        format: asset.format,
+        version: asset.version
+      }, process.env.JWT_SECRET, { expiresIn: '15m' });
       res.json({
         message: 'Upload realizado com sucesso',
-        video_url: videoUrl,
+        video_upload_token: videoUploadToken,
         filename: req.file.originalname,
         size: req.file.size
       });
