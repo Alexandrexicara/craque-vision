@@ -11,6 +11,7 @@ export default function ClubSponsorInbox() {
   const [link, setLink] = useState('');
   const [image, setImage] = useState(null);
   const [savingAd, setSavingAd] = useState(false);
+  const [selectedVideo, setSelectedVideo] = useState(null);
 
   const load = async () => {
     try { const [r, p] = await Promise.all([api.get('/sponsorship/inbox'), api.get('/sponsorship/preferred-videos')]); setVideos(r.data || []); setPreferredVideos(p.data || []); }
@@ -18,6 +19,16 @@ export default function ClubSponsorInbox() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
+
+  const handlePlay = async (video) => {
+    setError('');
+    try {
+      const { data } = await api.get('/videos/' + video.id + '/playback');
+      setSelectedVideo({ ...video, video_url: data.playback_url });
+    } catch (e) {
+      setError(e.response?.data?.error || 'Não foi possível liberar este vídeo.');
+    }
+  };
 
   const resolve = async (id, action) => {
     setError(''); setMessage('');
@@ -59,7 +70,7 @@ export default function ClubSponsorInbox() {
       <div className="grid gap-5 md:grid-cols-2">{videos.map(v=><article key={v.id} className="card p-5">
         <h3 className="text-lg font-semibold text-white">{v.title}</h3><p className="text-sm text-gray-400">{v.athlete_name} · {v.sport || 'Esporte não informado'}</p>
         {v.athlete_note && <p className="my-3 text-gray-300">Mensagem: {v.athlete_note}</p>}
-        <video controls className="w-full rounded-lg my-3" src={v.video_url} poster={v.thumbnail || undefined} />
+        <button onClick={() => handlePlay(v)} className="btn-secondary rounded-lg px-4 py-2 my-3">Assistir vídeo</button>
         <div className="flex gap-3"><button onClick={()=>resolve(v.id,'publish')} className="btn-primary flex-1 rounded-lg p-2">Publicar</button><button onClick={()=>resolve(v.id,'discard')} className="btn-secondary flex-1 rounded-lg p-2">Descartar</button></div>
       </article>)}</div>}
     </section>
@@ -69,8 +80,14 @@ export default function ClubSponsorInbox() {
       <div className="grid gap-5 md:grid-cols-2">{preferredVideos.map(v=><article key={v.id} className="card p-5">
         <h3 className="text-lg font-semibold text-white">{v.title}</h3><p className="text-sm text-gray-400">{v.athlete_name} · {v.sport || 'Esporte não informado'}</p>
         {v.athlete_note && <p className="my-3 text-gray-300">Mensagem: {v.athlete_note}</p>}
-        <video controls className="w-full rounded-lg my-3" src={v.video_url} poster={v.thumbnail || undefined} />
+        <button onClick={() => handlePlay(v)} className="btn-secondary rounded-lg px-4 py-2 my-3">Assistir vídeo</button>
       </article>)}</div>}
     </section>
+      {selectedVideo && <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedVideo(null)}>
+      <div className="w-full max-w-4xl bg-primary-dark rounded-xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-4 border-b border-gray-700"><h3 className="text-white font-semibold">{selectedVideo.title}</h3><button onClick={() => setSelectedVideo(null)} className="text-gray-300">Fechar</button></div>
+        <video controls autoPlay playsInline className="w-full max-h-[75vh] bg-black" src={selectedVideo.video_url} poster={selectedVideo.thumbnail || undefined} />
+      </div>
+    </div>}
   </div></div>;
 }
