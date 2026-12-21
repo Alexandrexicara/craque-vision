@@ -76,7 +76,7 @@ exports.unlikeVideo = async (req, res) => {
 exports.getVideoLikes = async (req, res) => {
   try {
     const { videoId } = req.params;
-    const video = await Video.findById(videoId, tenantId(req));
+    const video = await findAccessibleVideo(req, videoId);
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
     const likes = await Like.findByVideoId(videoId);
     const count = await Like.countByVideoId(videoId);
