@@ -35,7 +35,7 @@ const Home = () => {
     }
   };
 
-  const handleVideoClick = (video) => {
+  const handleVideoClick = async (video) => {
     if (!isAuthenticated) {
       navigate('/login');
       return;
@@ -44,8 +44,12 @@ const Home = () => {
       navigate('/planos');
       return;
     }
-    if (video.video_url) {
-      setSelectedVideo(video);
+    try {
+      const { data } = await api.get(`/videos/${video.id}/playback`);
+      setSelectedVideo({ ...video, video_url: data.playback_url });
+    } catch (error) {
+      console.error('Não foi possível liberar o vídeo:', error);
+      window.alert(error.response?.data?.error || 'Não foi possível liberar este vídeo agora.');
     }
   };
 
