@@ -44,7 +44,7 @@ const ScoutDashboard = () => {
       const [favRes, athletesRes, videosRes, subRes] = await Promise.all([
         api.get('/scout/favorites'),
         api.get('/athletes/all'),
-        api.get('/videos/featured?limit=4'),
+        api.get('/videos/featured?limit=4').catch(() => ({ data: [] })),
         api.get('/payments/subscription/status')
       ]);
 
