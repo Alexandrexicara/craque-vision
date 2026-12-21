@@ -122,26 +122,3 @@ exports.getPublic = async (req, res) => {
     return res.status(500).json({ error: 'Não foi possível carregar a plataforma do clube.' });
   }
 };
-
-exports.join = async (req, res) => {
-  try {
-    const slug = normalizeSlug(req.params.slug);
-    const result = await pool.query(
-      `SELECT id FROM club_tenants WHERE slug = $1 AND status = 'active' LIMIT 1`,
-      [slug]
-    );
-    if (!result.rows[0]) return res.status(404).json({ error: 'Plataforma do clube não encontrada ou ainda não ativada.' });
-    const tenantId = result.rows[0].id;
-    await pool.query(
-      `UPDATE users SET club_tenant_id = $1 WHERE id = $2 AND user_type = 'athlete'`,
-      [tenantId, req.userId]
-    );
-    const athlete = await pool.query(
-      'UPDATE athletes SET club_tenant_id = $1 WHERE user_id = $2 RETURNING id',
-      [tenantId, req.userId]
-    );
-    return res.json({ message: 'Vínculo com o clube registrado.', club_tenant_id: tenantId, athlete_profile_updated: !!athlete.rows[0] });
-  } catch (error) {
-    return res.status(500).json({ error: 'Não foi possível vincular o cadastro ao clube.' });
-  }
-};
