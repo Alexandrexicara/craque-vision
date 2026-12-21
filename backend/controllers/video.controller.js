@@ -43,7 +43,8 @@ exports.uploadVideo = async (req, res) => {
       description,
       payment_proof,
       preferred_club_id: preferred_club_id || null,
-      athlete_note: athlete_note || null
+      athlete_note: athlete_note || null,
+      club_tenant_id: athlete.club_tenant_id || null
     });
 
     res.status(201).json({
@@ -181,7 +182,7 @@ exports.deleteVideo = async (req, res) => {
     const userId = req.userId;
     const athlete = await Athlete.findByUserId(userId);
 
-    const video = await Video.findById(id);
+    const video = await Video.findById(id, req.user?.club_tenant_id || null);
     if (!video) {
       return res.status(404).json({ error: 'Vídeo não encontrado' });
     }
