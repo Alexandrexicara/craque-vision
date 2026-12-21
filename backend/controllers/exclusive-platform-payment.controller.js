@@ -198,7 +198,6 @@ exports.createMaintenanceSubscription = async (req, res) => {
         external_reference: String(tenant.id),
         payer_email: payerEmail,
         back_url: FRONTEND_URL() + '/clube/configuracao?maintenance=return',
-        notification_url: API_PUBLIC_URL() + '/api/club-tenants/payments/mercadopago/webhook',
         auto_recurring: {
           frequency: 1,
           frequency_type: 'months',
@@ -234,7 +233,7 @@ exports.billingStatus = async (req, res) => {
     return res.json({
       status: tenant.status,
       setup: { status: tenant.setup_payment_status, amount: Number(tenant.setup_price), provider: 'SumUp', checkout_id: tenant.sumup_checkout_id || null },
-      maintenance: { status: tenant.mp_status, amount: Number(tenant.monthly_price), provider: 'Mercado Pago', preapproval_id: tenant.mp_preapproval_id || null, next_payment_date: nextDate },
+      maintenance: { status: tenant.mp_status, overdue: Boolean(tenant.mp_overdue_since), amount: Number(tenant.monthly_price), provider: 'Mercado Pago', preapproval_id: tenant.mp_preapproval_id || null, next_payment_date: nextDate },
       activated: tenant.status === 'active'
     });
   } catch (error) {
@@ -264,22 +263,60 @@ exports.mercadoPagoWebhook = async (req, res) => {
     const id = String(req.body?.data?.id || req.query?.['data.id'] || req.query?.id || '');
     if (!id) return res.sendStatus(204);
 
-    // Pagamentos recorrentes: consultar o recurso diretamente na API oficial,
-    // nunca confiar apenas no corpo recebido pela notificação.
+    // Faturas de assinatura: consultar /authorized_payments/{id} na API oficial.
+    if (topic === 'subscription_authorized_payment') {
+      const charge = await mercadopago('/authorized_payments/' + encodeURIComponent(id));
+      const tenantResult = await pool.query(
+        'SELECT id, monthly_price FROM club_tenants WHERE mp_preapproval_id = $1 LIMIT 1',
+        [String(charge.preapproval_id)]
+      );
+      if (!tenantResult.rows[0]) return res.sendStatus(200);
+      const tenant = tenantResult.rows[0];
+      const validCharge = Number(charge.transaction_amount).toFixed(2) === Number(tenant.monthly_price).toFixed(2) &&
+        charge.currency_id === 'BRL';
+      if (!validCharge) {
+        await pool.query("UPDATE club_tenants SET mp_status = 'review' WHERE id = $1", [tenant.id]);
+        return res.sendStatus(200);
+      }
+      const paymentStatus = charge.payment?.status || '';
+      if (paymentStatus === 'approved') {
+        const preapprovalState = await mercadopago('/preapproval/' + encodeURIComponent(charge.preapproval_id));
+        await pool.query(
+          'UPDATE club_tenants SET mp_last_payment_at = NOW(), mp_overdue_since = NULL, mp_status = $1, mp_next_payment_date = $2 WHERE id = $3',
+          [preapprovalState.status || 'authorized', preapprovalState.next_payment_date || null, tenant.id]
+        );
+        await maybeActivate(tenant.id);
+      } else if (['rejected', 'cancelled', 'refunded', 'charged_back'].includes(paymentStatus)) {
+        await pool.query(
+          'UPDATE club_tenants SET mp_overdue_since = COALESCE(mp_overdue_since, $1) WHERE id = $2',
+          [charge.debit_date || new Date().toISOString(), tenant.id]
+        );
+      }
+      return res.sendStatus(200);
+    }
+
+    // Pagamentos: consultar /v1/payments/{id} na API oficial.
     if (topic === 'payment' || req.body?.action?.startsWith?.('payment.')) {
       const payment = await mercadopago('/v1/payments/' + encodeURIComponent(id));
-      if (payment.status !== 'approved' || !payment.preapproval_id) return res.sendStatus(204);
+      if (!payment.preapproval_id) return res.sendStatus(200);
+      if (payment.status !== 'approved') {
+        if (['rejected', 'cancelled', 'refunded', 'charged_back'].includes(payment.status)) {
+          const overdueTenant = await pool.query('SELECT id FROM club_tenants WHERE mp_preapproval_id = $1 LIMIT 1', [String(payment.preapproval_id)]);
+          if (overdueTenant.rows[0]) await pool.query('UPDATE club_tenants SET mp_overdue_since = COALESCE(mp_overdue_since, NOW()) WHERE id = $1', [overdueTenant.rows[0].id]);
+        }
+        return res.sendStatus(200);
+      }
       const tenantResult = await pool.query(
         'SELECT id, monthly_price FROM club_tenants WHERE mp_preapproval_id = $1 LIMIT 1',
         [String(payment.preapproval_id)]
       );
-      if (!tenantResult.rows[0]) return res.sendStatus(204);
+      if (!tenantResult.rows[0]) return res.sendStatus(200);
       const tenant = tenantResult.rows[0];
       const validPayment = Number(payment.transaction_amount).toFixed(2) === Number(tenant.monthly_price).toFixed(2) &&
         payment.currency_id === 'BRL';
       if (!validPayment) {
         await pool.query("UPDATE club_tenants SET mp_status = 'review' WHERE id = $1", [tenant.id]);
-        return res.sendStatus(204);
+        return res.sendStatus(200);
       }
       const preapprovalState = await mercadopago('/preapproval/' + encodeURIComponent(payment.preapproval_id));
       await pool.query(
@@ -287,14 +324,14 @@ exports.mercadoPagoWebhook = async (req, res) => {
         [preapprovalState.status || 'authorized', preapprovalState.next_payment_date || null, tenant.id]
       );
       await maybeActivate(tenant.id);
-      return res.sendStatus(204);
+      return res.sendStatus(200);
     }
 
     const preapproval = await mercadopago('/preapproval/' + encodeURIComponent(id));
     const tenantId = Number(preapproval.external_reference);
-    if (!Number.isInteger(tenantId) || tenantId <= 0) return res.sendStatus(204);
+    if (!Number.isInteger(tenantId) || tenantId <= 0) return res.sendStatus(200);
     const tenantResult = await pool.query('SELECT id, monthly_price FROM club_tenants WHERE id = $1 LIMIT 1', [tenantId]);
-    if (!tenantResult.rows[0]) return res.sendStatus(204);
+    if (!tenantResult.rows[0]) return res.sendStatus(200);
     const validAmount = Number(preapproval.auto_recurring?.transaction_amount).toFixed(2) === Number(tenantResult.rows[0].monthly_price).toFixed(2) &&
       preapproval.auto_recurring?.currency_id === 'BRL';
     if (!validAmount) {
@@ -314,7 +351,7 @@ exports.mercadoPagoWebhook = async (req, res) => {
     if (['cancelled', 'paused'].includes(preapproval.status)) {
       await pool.query("UPDATE club_tenants SET status = 'suspended', suspended_at = COALESCE(suspended_at, NOW()) WHERE id = $1 AND status = 'active'", [tenantId]);
     }
-    return res.sendStatus(204);
+    return res.sendStatus(200);
   } catch (error) {
     console.error('Mercado Pago webhook:', error.message);
     return res.status(500).json({ error: 'Falha ao processar notificação do Mercado Pago.' });
