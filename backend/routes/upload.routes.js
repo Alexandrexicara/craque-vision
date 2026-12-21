@@ -25,11 +25,25 @@ const uploadImage = multer({
 // Helper: faz upload de buffer para o Cloudinary
 function uploadToCloudinary(buffer, folder, resourceType = 'auto') {
   return new Promise((resolve, reject) => {
+    const uploadOptions = { folder, resource_type: resourceType };
+    // Vídeos são armazenados como authenticated: originais e derivados exigem URL assinada.
+    if (resourceType === 'video') uploadOptions.type = 'authenticated';
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder, resource_type: resourceType },
+      uploadOptions,
       (error, result) => {
-        if (error) reject(error);
-        else resolve(result.secure_url);
+        if (error) return reject(error);
+        if (resourceType === 'video') {
+          const signedUrl = cloudinary.url(result.public_id, {
+            resource_type: 'video',
+            type: 'authenticated',
+            version: result.version,
+            format: result.format,
+            secure: true,
+            sign_url: true
+          });
+          return resolve(signedUrl);
+        }
+        resolve(result.secure_url);
       }
     );
     const bufferStream = new stream.PassThrough();
