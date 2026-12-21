@@ -272,6 +272,15 @@ const ScoutDashboard = () => {
                   <Search className="w-5 h-5" />
                   Buscar Atletas
                 </Link>
+                {isExclusiveClub && (
+                  <Link
+                    to="/clube/configuracao"
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-primary-dark transition-colors"
+                  >
+                    <Users className="w-5 h-5" />
+                    Configurar meu ambiente
+                  </Link>
+                )}
               </nav>
             </div>
           </div>
