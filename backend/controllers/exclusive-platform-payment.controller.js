@@ -308,7 +308,7 @@ exports.mercadoPagoWebhook = async (req, res) => {
     await pool.query(
       `UPDATE exclusive_platform_payments SET status = $1, raw_status = $2, updated_at = NOW()
         WHERE tenant_id = $3 AND provider = 'mercadopago' AND external_id = $4`,
-      [preapproval.status === 'authorized' ? 'completed' : 'pending', preapproval.status || 'pending', tenantId, String(preapproval.id)]
+      [preapproval.status === 'authorized' ? 'authorized' : 'pending', preapproval.status || 'pending', tenantId, String(preapproval.id)]
     );
     if (preapproval.status === 'authorized') await maybeActivate(tenantId);
     if (['cancelled', 'paused'].includes(preapproval.status)) {
