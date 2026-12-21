@@ -1,5 +1,6 @@
 const Athlete = require('../models/athlete.model');
 const User = require('../models/user.model');
+const pool = require('../config/database');
 
 exports.createProfile = async (req, res) => {
   try {
@@ -39,6 +40,10 @@ exports.getProfile = async (req, res) => {
 exports.getAthleteById = async (req, res) => {
   try {
     const { id } = req.params;
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      if (!active.rows[0]) return res.status(404).json({ error: 'Ambiente exclusivo indisponível.' });
+    }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
       const own = await Athlete.findByUserId(req.userId);
       if (!own || Number(own.id) !== Number(id)) return res.status(404).json({ error: 'Atleta não encontrado.' });
@@ -76,6 +81,10 @@ exports.updateProfile = async (req, res) => {
 
 exports.searchAthletes = async (req, res) => {
   try {
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      if (!active.rows[0]) return res.json([]);
+    }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
       const own = await Athlete.findByUserId(req.userId);
       return res.json(own ? [own] : []);
@@ -90,6 +99,10 @@ exports.searchAthletes = async (req, res) => {
 
 exports.getAllAthletes = async (req, res) => {
   try {
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [req.user.club_tenant_id]);
+      if (!active.rows[0]) return res.json([]);
+    }
     if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
       const own = await Athlete.findByUserId(req.userId);
       return res.json(own ? [own] : []);
