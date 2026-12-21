@@ -73,7 +73,7 @@ exports.updateProfile = async (req, res) => {
 exports.searchAthletes = async (req, res) => {
   try {
     const filters = req.query;
-    const athletes = await Athlete.search(filters);
+    const athletes = await Athlete.search(filters, req.user?.club_tenant_id || null);
     res.json(athletes);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -82,7 +82,7 @@ exports.searchAthletes = async (req, res) => {
 
 exports.getAllAthletes = async (req, res) => {
   try {
-    const athletes = await Athlete.search({});
+    const athletes = await Athlete.search({}, req.user?.club_tenant_id || null);
     res.json(athletes);
   } catch (error) {
     res.status(500).json({ error: error.message });
