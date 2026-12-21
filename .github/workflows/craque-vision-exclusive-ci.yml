@@ -44,6 +44,8 @@ jobs:
           node --check backend/controllers/sumup.controller.js
           node --check backend/controllers/video.controller.js
           node --check backend/controllers/sponsorship.controller.js
+          node --check backend/utils/temporary-video-url.js
+          node --check backend/routes/video.routes.js
           node --check backend/controllers/like.controller.js
           node --check backend/models/athlete.model.js
           node --check backend/models/user.model.js
