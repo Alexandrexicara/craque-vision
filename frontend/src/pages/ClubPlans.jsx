@@ -196,11 +196,11 @@ const ClubPlans = () => {
                 <Building2 className="w-4 h-4" /> Nova modalidade
               </div>
               <h2 className="text-3xl font-bold text-white mb-3">Plataforma Exclusiva Personalizada</h2>
-              <p className="text-gray-300 mb-4">Tenha um ambiente próprio do Craque Vision com a identidade visual do seu clube, endereço exclusivo e recebimento privado de cadastros e vídeos de atletas.</p>
+              <p className="text-gray-300 mb-4">Tenha um ambiente próprio do Craque Vision com a identidade visual do seu clube, endereço exclusivo e recebimento isolado de cadastros e vídeos de atletas.</p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-300 text-sm">
                 <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Marca, logotipo e capa do clube</li>
                 <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> URL exclusiva para divulgação</li>
-                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Área privada de atletas e vídeos</li>
+                <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Base exclusiva de atletas e vídeos</li>
                 <li className="flex gap-2"><Check className="w-4 h-4 text-accent shrink-0" /> Espaço de patrocinador opcional</li>
               </ul>
             </div>
