@@ -28,7 +28,9 @@ function uploadClubImage(buffer, folder) {
   });
 }
 
+router.get('/payments/sumup/webhook', billingController.sumupWebhook);
 router.post('/payments/sumup/webhook', billingController.sumupWebhook);
+router.get('/payments/mercadopago/webhook', billingController.mercadoPagoWebhook);
 router.post('/payments/mercadopago/webhook', billingController.mercadoPagoWebhook);
 router.get('/slug-available/:slug', controller.checkSlug);
 router.get('/public/:slug', controller.getPublic);
