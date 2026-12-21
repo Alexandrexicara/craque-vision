@@ -126,7 +126,7 @@ exports.getFeaturedVideos = async (req, res) => {
     // Clubes, atletas e admin veem imediatamente
     let apply24h = user ? (user.user_type === 'scout') : false;
 
-    const videos = await Video.getFeatured(limit, apply24h);
+    const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
     res.json(videos);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -159,7 +159,7 @@ exports.getPublicFeaturedVideos = async (req, res) => {
       }
     }
 
-    const videos = await Video.getFeatured(limit, apply24h);
+    const videos = await Video.getFeatured(limit, apply24h, user?.club_tenant_id || null);
 
     // Remove video_url para quem não pode assistir
     const safeVideos = videos.map(v => {
