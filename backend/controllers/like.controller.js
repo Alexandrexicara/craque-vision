@@ -94,7 +94,7 @@ exports.checkLike = async (req, res) => {
   try {
     const userId = req.userId;
     const { videoId } = req.params;
-    const video = await Video.findById(videoId, tenantId(req));
+    const video = await findAccessibleVideo(req, videoId);
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado neste ambiente.' });
 
     const like = await Like.findByUserAndVideo(userId, videoId);
