@@ -20,6 +20,7 @@ const ScoutDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [selectedVideo, setSelectedVideo] = useState(null);
 
   useEffect(() => {
     fetchData();
@@ -58,6 +59,15 @@ const ScoutDashboard = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVideoClick = async (video) => {
+    try {
+      const { data } = await api.get('/videos/' + video.id + '/playback');
+      setSelectedVideo({ ...video, video_url: data.playback_url });
+    } catch (error) {
+      setError(error.response?.data?.error || 'Não foi possível liberar este vídeo.');
     }
   };
 
@@ -352,7 +362,7 @@ const ScoutDashboard = () => {
                   <h3 className="text-xl font-bold text-white mb-6">Vídeos em Destaque</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {featuredVideos.map((video) => (
-                      <VideoCard key={video.id} video={video} />
+                      <VideoCard key={video.id} video={video} onClick={() => handleVideoClick(video)} />
                     ))}
                   </div>
                 </div>
@@ -384,6 +394,14 @@ const ScoutDashboard = () => {
           </div>
         </div>
       </div>
+      {selectedVideo && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedVideo(null)}>
+          <div className="w-full max-w-4xl bg-primary-dark rounded-xl overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-gray-700"><h3 className="text-white font-semibold">{selectedVideo.title}</h3><button onClick={() => setSelectedVideo(null)} className="text-gray-300">Fechar</button></div>
+            <video controls autoPlay playsInline className="w-full max-h-[75vh] bg-black" src={selectedVideo.video_url} poster={selectedVideo.thumbnail} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
