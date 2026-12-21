@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/club-tenant.controller');
+const billingController = require('../controllers/exclusive-platform-payment.controller');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
@@ -27,9 +28,14 @@ function uploadClubImage(buffer, folder) {
   });
 }
 
+router.post('/payments/sumup/webhook', billingController.sumupWebhook);
+router.post('/payments/mercadopago/webhook', billingController.mercadoPagoWebhook);
 router.get('/slug-available/:slug', controller.checkSlug);
 router.get('/public/:slug', controller.getPublic);
 router.get('/me', authenticate, authorize('club'), controller.getMine);
+router.get('/me/billing-status', authenticate, authorize('club'), billingController.billingStatus);
+router.post('/me/setup-checkout', authenticate, authorize('club'), billingController.createSetupCheckout);
+router.post('/me/maintenance-subscription', authenticate, authorize('club'), billingController.createMaintenanceSubscription);
 router.post('/me', authenticate, authorize('club'), controller.createMine);
 router.patch('/me/branding', authenticate, authorize('club'), controller.updateBranding);
 router.post('/me/assets/:kind', authenticate, authorize('club'), (req, res) => {
