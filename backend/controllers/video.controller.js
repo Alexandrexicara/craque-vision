@@ -8,9 +8,14 @@ exports.getUploadQuota = async (req, res) => {
     const athlete = await Athlete.findByUserId(req.userId);
     if (!athlete) return res.status(404).json({ error: 'Perfil de atleta não encontrado.' });
     const pool = require('../config/database');
+    if (athlete.club_tenant_id) {
+      const tenant = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [athlete.club_tenant_id]);
+      if (!tenant.rows[0]) return res.status(403).json({ error: 'A plataforma exclusiva do clube não está ativa. Fale com o clube.' });
+      return res.json({ total: 0, free_remaining: null, payment_required: false, unlimited: true, price: 0 });
+    }
     const result = await pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public' AND COALESCE(is_sponsored_submission, FALSE) = FALSE", [athlete.id]);
     const total = result.rows[0].total;
-    res.json({ total, free_remaining: Math.max(0, 50 - total), payment_required: total >= 50, price: 10 });
+    res.json({ total, free_remaining: Math.max(0, 50 - total), payment_required: total >= 50, unlimited: false, price: 10 });
   } catch (error) { res.status(500).json({ error: error.message }); }
 };
 
@@ -31,9 +36,15 @@ exports.uploadVideo = async (req, res) => {
       const clubCheck = await require('../config/database').query("SELECT id FROM users WHERE id = $1 AND user_type = 'club'", [preferred_club_id]);
       if (!clubCheck.rows[0]) return res.status(400).json({ error: 'Clube de preferência inválido.' });
     }
-    const quota = await require('../config/database').query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public' AND COALESCE(is_sponsored_submission, FALSE) = FALSE", [athlete.id]);
-    const freeRemaining = Math.max(0, 50 - quota.rows[0].total);
-    if (freeRemaining === 0 && !payment_proof) {
+    const pool = require('../config/database');
+    const unlimitedFree = Boolean(athlete.club_tenant_id);
+    if (unlimitedFree) {
+      const tenant = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND status = 'active' LIMIT 1", [athlete.club_tenant_id]);
+      if (!tenant.rows[0]) return res.status(403).json({ error: 'A plataforma exclusiva do clube não está ativa. Fale com o clube.' });
+    }
+    const quota = unlimitedFree ? null : await pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE athlete_id = $1 AND COALESCE(visibility, 'public') = 'public' AND COALESCE(is_sponsored_submission, FALSE) = FALSE", [athlete.id]);
+    const freeRemaining = unlimitedFree ? null : Math.max(0, 50 - quota.rows[0].total);
+    if (!unlimitedFree && freeRemaining === 0 && !payment_proof) {
       return res.status(400).json({ error: 'Sua cota de 50 vídeos gratuitos terminou. Anexe o comprovante PIX de R$10,00.' });
     }
 
@@ -51,9 +62,10 @@ exports.uploadVideo = async (req, res) => {
     });
 
     res.status(201).json({
-      message: freeRemaining > 0 ? 'Vídeo gratuito enviado dentro da cota de 50.' : 'Vídeo enviado com sucesso! Aguardando confirmação do pagamento pelo admin.',
+      message: unlimitedFree ? 'Vídeo enviado gratuitamente para a plataforma exclusiva do clube, sem limite de quantidade.' : (freeRemaining > 0 ? 'Vídeo gratuito enviado dentro da cota de 50.' : 'Vídeo enviado com sucesso! Aguardando confirmação do pagamento pelo admin.'),
       video,
-      free_remaining: Math.max(0, freeRemaining - 1)
+      free_remaining: unlimitedFree ? null : Math.max(0, freeRemaining - 1),
+      unlimited: unlimitedFree
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
