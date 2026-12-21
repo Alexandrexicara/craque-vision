@@ -40,6 +40,7 @@ jobs:
           node --check backend/controllers/admin.controller.js
           node --check backend/controllers/athlete.controller.js
           node --check backend/controllers/club.controller.js
+          node --check backend/controllers/scout.controller.js
           node --check backend/controllers/club-tenant.controller.js
           node --check backend/controllers/exclusive-platform-payment.controller.js
           node --check backend/controllers/sumup.controller.js
