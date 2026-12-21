@@ -50,6 +50,7 @@ async function maybeActivate(tenantId) {
      WHERE id = $1
        AND setup_payment_status = 'paid'
        AND mp_status = 'authorized'
+       AND (mp_next_payment_date IS NULL OR mp_next_payment_date >= NOW() - INTERVAL '3 days')
        AND LENGTH(TRIM(name)) >= 2
        AND LENGTH(TRIM(slug)) >= 3
        AND status IN ('pending_setup', 'pending_payment', 'suspended')
