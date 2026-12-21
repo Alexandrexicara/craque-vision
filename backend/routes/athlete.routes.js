@@ -6,8 +6,8 @@ const { authenticate, authorize, optionalAuth } = require('../middleware/auth.mi
 router.post('/profile', authenticate, authorize('athlete'), athleteController.createProfile);
 router.get('/profile', authenticate, authorize('athlete'), athleteController.getProfile);
 router.put('/profile', authenticate, authorize('athlete'), athleteController.updateProfile);
-router.get('/search', athleteController.searchAthletes);
-router.get('/all', athleteController.getAllAthletes);
+router.get('/search', optionalAuth, athleteController.searchAthletes);
+router.get('/all', optionalAuth, athleteController.getAllAthletes);
 router.get('/:id', optionalAuth, athleteController.getAthleteById);
 
 module.exports = router;
