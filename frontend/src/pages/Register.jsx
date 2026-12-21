@@ -84,7 +84,7 @@ const Register = () => {
         'club': '/scout',
         'admin': '/admin'
       };
-      navigate(dashboardRoutes[result.user.user_type] || '/');
+      navigate(exclusivePlan && result.user.user_type === 'club' ? '/clube/configuracao' : (dashboardRoutes[result.user.user_type] || '/'));
     } else {
       setError(result.error);
     }
