@@ -8,6 +8,8 @@ import {
 
 const Register = () => {
   const [searchParams] = useSearchParams();
+  const clubSlug = searchParams.get('clube') || '';
+  const exclusivePlan = searchParams.get('plano') === 'plataforma_exclusiva';
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
