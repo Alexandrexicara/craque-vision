@@ -211,6 +211,7 @@ const ClubPlans = () => {
               <p className="text-2xl font-bold text-white">R$ 1.000/mês</p>
               <Link to="/plataforma-exclusiva" className="btn-primary w-full mt-5 py-3 inline-flex justify-center">Entenda como funciona</Link>
               <Link to="/plataforma-exclusiva" className="text-accent text-sm underline mt-3 inline-block">Conhecer e contratar</Link>
+              {isAuthenticated && user?.user_type === 'club' && <Link to="/clube/configuracao" className="btn-secondary w-full mt-3 py-3 inline-flex justify-center">Configurar meu ambiente</Link>}
             </div>
           </div>
         </section>
