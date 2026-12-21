@@ -28,10 +28,12 @@ class Favorite {
     return result.rows;
   }
 
-  static async findByUserAndAthlete(userId, athleteId) {
+  static async findByUserAndAthlete(userId, athleteId, tenantId = null) {
     const query = `
-      SELECT * FROM favorites 
-      WHERE user_id = $1 AND athlete_id = $2
+      SELECT f.* FROM favorites f
+      JOIN athletes a ON a.id = f.athlete_id
+      WHERE f.user_id = $1 AND f.athlete_id = $2
+        AND a.club_tenant_id IS NOT DISTINCT FROM $3
     `;
     const result = await pool.query(query, [userId, athleteId, tenantId]);
     return result.rows[0];
@@ -44,7 +46,7 @@ class Favorite {
         AND EXISTS (SELECT 1 FROM athletes a WHERE a.id = f.athlete_id AND a.club_tenant_id IS NOT DISTINCT FROM $3)
       RETURNING f.*
     `;
-    const result = await pool.query(query, [userId, athleteId]);
+    const result = await pool.query(query, [userId, athleteId, tenantId]);
     return result.rows[0];
   }
 }
