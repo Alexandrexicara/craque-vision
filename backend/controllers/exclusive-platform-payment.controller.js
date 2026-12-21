@@ -138,17 +138,53 @@ async function refreshMaintenance(tenant) {
   }
 }
 
+async function findOrCreateSetupCheckout(tenant, merchantCode, amount) {
+  let reference = tenant.sumup_reference || ('cvclub-setup-' + tenant.id + '-' + (tenant.sumup_checkout_id || 'initial'));
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const listed = await sumup('/v0.1/checkouts?checkout_reference=' + encodeURIComponent(reference));
+    const existing = Array.isArray(listed)
+      ? listed.find((item) => item.checkout_reference === reference)
+      : null;
+    if (existing) {
+      if (['PENDING', 'PAID'].includes(existing.status)) return { checkout: existing, reference, reused: true };
+      if (!['FAILED', 'EXPIRED'].includes(existing.status)) throw fail('A SumUp retornou um estado de checkout desconhecido.', 502);
+      reference = 'cvclub-setup-' + tenant.id + '-' + crypto.createHash('sha256').update(reference + ':' + existing.id).digest('hex').slice(0, 12);
+      continue;
+    }
+
+    try {
+      const checkout = await sumup('/v0.1/checkouts', {
+        method: 'POST',
+        body: JSON.stringify({
+          checkout_reference: reference,
+          amount,
+          currency: 'BRL',
+          merchant_code: merchantCode,
+          description: 'Craque Vision - Implantação da plataforma exclusiva',
+          return_url: API_PUBLIC_URL() + '/api/club-tenants/payments/sumup/webhook',
+          redirect_url: FRONTEND_URL() + '/clube/configuracao?setup_payment=return',
+          hosted_checkout: { enabled: true }
+        })
+      });
+      return { checkout, reference, reused: false };
+    } catch (error) {
+      // SumUp documents 409 for an existing checkout with the same unique parameters.
+      // Loop once more to retrieve that checkout by its stable reference.
+      if (error.status !== 409) throw error;
+    }
+  }
+  throw fail('Não foi possível reconciliar o checkout existente da SumUp. Tente novamente.', 503);
+}
+
+function maintenanceIdempotencyKey(tenant) {
+  const attemptBase = tenant.mp_preapproval_id || 'initial';
+  return crypto.createHash('sha256').update('cvclub-maintenance-' + tenant.id + '-' + attemptBase).digest('hex');
+}
+
 exports.createSetupCheckout = async (req, res) => {
   try {
     const tenant = await getTenant(req.userId);
     if (tenant.setup_payment_status === 'paid') return res.status(409).json({ error: 'A implantação já está paga.' });
-    if (tenant.sumup_checkout_id) {
-      try {
-        const existing = await sumup('/v0.1/checkouts/' + encodeURIComponent(tenant.sumup_checkout_id));
-        await settleSetup(existing);
-        if (existing.status === 'PENDING' && existing.hosted_checkout_url) return res.json({ checkout_url: existing.hosted_checkout_url, checkout_id: existing.id, reused: true });
-      } catch (_) { /* checkout anterior indisponível; cria um novo abaixo */ }
-    }
     const merchantCode = String(process.env.SUMUP_MERCHANT_CODE || '').trim();
     const profile = merchantCode ? null : await sumup('/v0.1/me');
     const findCode = (obj, depth = 0) => {
@@ -162,21 +198,13 @@ exports.createSetupCheckout = async (req, res) => {
     };
     const code = merchantCode || findCode(profile);
     if (!code) throw fail('Configure SUMUP_MERCHANT_CODE no Render. A chave foi autenticada, mas o estabelecimento não foi identificado.', 503);
-    const reference = 'cvclub-setup-' + tenant.id + '-' + crypto.randomUUID();
-    const checkout = await sumup('/v0.1/checkouts', {
-      method: 'POST',
-      body: JSON.stringify({
-        checkout_reference: reference,
-        amount: Number(tenant.setup_price || 10000),
-        currency: 'BRL',
-        merchant_code: code,
-        description: 'Craque Vision - Implantação da plataforma exclusiva',
-        return_url: API_PUBLIC_URL() + '/api/club-tenants/payments/sumup/webhook',
-        redirect_url: FRONTEND_URL() + '/clube/configuracao?setup_payment=return',
-        hosted_checkout: { enabled: true }
-      })
-    });
-    if (!checkout.id || !checkout.hosted_checkout_url) throw fail('A SumUp não retornou o link de pagamento hospedado.', 502);
+    const amount = Number(tenant.setup_price || 10000);
+    const { checkout, reference, reused } = await findOrCreateSetupCheckout(tenant, code, amount);
+    if (!checkout.id || !checkout.hosted_checkout_url || checkout.checkout_reference !== reference ||
+        Number(checkout.amount).toFixed(2) !== amount.toFixed(2) || checkout.currency !== 'BRL' || checkout.merchant_code !== code) {
+      throw fail('A SumUp retornou dados de checkout incompatíveis; o pagamento não foi iniciado.', 502);
+    }
+    if (!['PENDING', 'PAID'].includes(checkout.status)) throw fail('A SumUp não retornou um checkout pendente ou pago.', 502);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -190,7 +218,11 @@ exports.createSetupCheckout = async (req, res) => {
       await client.query('COMMIT');
     } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
     finally { client.release(); }
-    return res.status(201).json({ checkout_url: checkout.hosted_checkout_url, checkout_id: String(checkout.id), amount: Number(tenant.setup_price || 10000), currency: 'BRL' });
+    if (checkout.status === 'PAID') {
+      await settleSetup(checkout);
+      return res.json({ message: 'A implantação já está paga.', checkout_id: String(checkout.id), reused: true });
+    }
+    return res.status(reused ? 200 : 201).json({ checkout_url: checkout.hosted_checkout_url, checkout_id: String(checkout.id), amount, currency: 'BRL', reused });
   } catch (error) {
     console.error('Exclusive setup checkout:', error.message);
     return res.status(error.status || 500).json({ error: error.message || 'Não foi possível criar o pagamento de implantação.' });
@@ -210,14 +242,16 @@ exports.createMaintenanceSubscription = async (req, res) => {
         if (pending.status === 'pending' && pending.init_point) {
           return res.json({ authorization_url: pending.init_point, preapproval_id: String(pending.id), amount: Number(tenant.monthly_price || 1000), currency: 'BRL', status: 'pending', reused: true });
         }
-      } catch (_) { /* assinatura pendente não pode ser consultada; recria abaixo */ }
+      } catch (_) {
+        throw fail('Não foi possível confirmar a assinatura pendente. Tente novamente mais tarde; não foi criada outra cobrança.', 503);
+      }
     }
     const payerEmail = String(tenant.owner_email || '').trim();
     if (!payerEmail) throw fail('O cadastro do clube precisa ter um e-mail válido para a assinatura.', 400);
     const reference = 'cvclub-maintenance-' + tenant.id;
     const preapproval = await mercadopago('/preapproval', {
       method: 'POST',
-      headers: { 'X-Idempotency-Key': crypto.createHash('sha256').update(reference + '-' + Date.now()).digest('hex') },
+      headers: { 'X-Idempotency-Key': maintenanceIdempotencyKey(tenant) },
       body: JSON.stringify({
         reason: 'Craque Vision - Manutenção mensal da plataforma exclusiva',
         external_reference: String(tenant.id),
