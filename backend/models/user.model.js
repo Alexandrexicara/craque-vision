@@ -25,7 +25,7 @@ class User {
 
   static async findById(id) {
     const query = `
-      SELECT id, name, email, user_type, avatar, club_tenant_id, created_at 
+      SELECT id, name, email, user_type, avatar, club_tenant_id, created_at
       FROM users 
       WHERE id = $1
     `;

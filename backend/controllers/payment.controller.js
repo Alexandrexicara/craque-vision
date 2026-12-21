@@ -94,15 +94,24 @@ exports.uploadSubscriptionProof = async (req, res) => {
       if (!subscription || subscription.user_id !== userId) {
         return res.status(404).json({ error: 'Assinatura não encontrada.' });
       }
+      if (subscription.status !== 'pending_payment' || subscription.payment_status === 'approved') {
+        return res.status(409).json({ error: 'Esta assinatura não está aguardando comprovante de pagamento.' });
+      }
     } else {
       subscription = await Subscription.findByUserId(userId);
       if (!subscription) {
         return res.status(404).json({ error: 'Nenhuma assinatura encontrada. Crie uma assinatura primeiro.' });
       }
+      if (subscription.status !== 'pending_payment' || subscription.payment_status === 'approved') {
+        return res.status(409).json({ error: 'Esta assinatura não está aguardando comprovante de pagamento.' });
+      }
     }
 
     const proofUrl = `/uploads/payments/${req.file.filename}`;
     const updated = await Subscription.updatePayment(subscription.id, proofUrl);
+    if (!updated) {
+      return res.status(409).json({ error: 'Esta assinatura já não está aguardando comprovante de pagamento.' });
+    }
 
     res.json({
       message: 'Comprovante enviado! Aguardando aprovação do administrador.',

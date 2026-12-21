@@ -31,13 +31,18 @@ const AthleteProfile = () => {
   }, [id]);
 
   const fetchAthleteData = async () => {
+    setLoading(true);
+    setError('');
     try {
-      const [athleteRes, videosRes] = await Promise.all([
-        api.get(`/athletes/${id}`),
-        api.get(`/videos/athlete/${id}`)
-      ]);
+      const athleteRes = await api.get(`/athletes/${id}`);
       setAthlete(athleteRes.data);
-      setVideos(videosRes.data);
+      try {
+        const videosRes = await api.get(`/videos/athlete/${id}`);
+        setVideos(videosRes.data);
+      } catch {
+        // A autorização para ver vídeos é independente do acesso ao perfil.
+        setVideos([]);
+      }
     } catch (error) {
       setError('Erro ao carregar perfil do atleta');
     } finally {
