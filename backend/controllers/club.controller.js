@@ -88,8 +88,9 @@ exports.getClubDashboard = async (req, res) => {
       return res.status(403).json({ error: 'Assinatura necessária' });
     }
 
-    const recentAthletes = await Athlete.search({});
-    const featuredVideos = await require('../models/video.model').getFeatured(4, false); // club sempre imediato
+    const tenantId = req.user?.club_tenant_id || null;
+    const recentAthletes = await Athlete.search({}, tenantId);
+    const featuredVideos = await require('../models/video.model').getFeatured(4, false, tenantId); // respeita o ambiente do clube
 
     res.json({
       recent_athletes: recentAthletes.slice(0, 6),
