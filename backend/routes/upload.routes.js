@@ -5,6 +5,8 @@ const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
 const stream = require('stream');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const pool = require('../config/database');
 
 // Multer com memory storage para enviar buffer ao Cloudinary
 const upload = multer({
@@ -97,11 +99,15 @@ router.post('/video', authenticate, authorize('athlete'), (req, res) => {
 
     try {
       const asset = await uploadToCloudinary(req.file.buffer, 'craque-vision/videos', 'video');
+      const uploadTokenId = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO video_upload_tokens (jti, user_id, public_id, format, version, expires_at)
+         VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '15 minutes')`,
+        [uploadTokenId, req.userId, asset.public_id, asset.format, asset.version]
+      );
       const videoUploadToken = jwt.sign({
         userId: req.userId,
-        public_id: asset.public_id,
-        format: asset.format,
-        version: asset.version
+        jti: uploadTokenId
       }, process.env.JWT_SECRET, { expiresIn: '15m' });
       res.json({
         message: 'Upload realizado com sucesso',
