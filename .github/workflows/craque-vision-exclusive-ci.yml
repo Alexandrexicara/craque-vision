@@ -37,6 +37,7 @@ jobs:
       - name: Check changed backend files
         run: |
           node --check backend/controllers/auth.controller.js
+          node --check backend/controllers/admin.controller.js
           node --check backend/controllers/athlete.controller.js
           node --check backend/controllers/club.controller.js
           node --check backend/controllers/club-tenant.controller.js
@@ -57,5 +58,6 @@ jobs:
           node --check backend/routes/upload.routes.js
           node --check backend/routes/club-tenant.routes.js
           node --check backend/migrate-exclusive-platform.js
+          node --check backend/migrate-private-videos.js
           node --check backend/scheduler.js
           node --check backend/server.js
