@@ -8,6 +8,5 @@ router.get('/public/:slug', controller.getPublic);
 router.get('/me', authenticate, authorize('club'), controller.getMine);
 router.post('/me', authenticate, authorize('club'), controller.createMine);
 router.patch('/me/branding', authenticate, authorize('club'), controller.updateBranding);
-router.post('/join/:slug', authenticate, authorize('athlete'), controller.join);
 
 module.exports = router;
