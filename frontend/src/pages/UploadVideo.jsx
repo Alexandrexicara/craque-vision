@@ -184,7 +184,7 @@ const UploadVideo = () => {
       // 4. Cria registro do vídeo com comprovante
       const videoPayload = {
         ...formData,
-        video_url: videoRes.data.video_url,
+        video_upload_token: videoRes.data.video_upload_token,
         thumbnail: thumbnailUrl,
         athlete_note: submissionMode === 'sponsor' ? clubNote : athleteNote
       };
