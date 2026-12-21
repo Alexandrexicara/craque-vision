@@ -82,13 +82,21 @@ exports.checkAccess = async (req, res) => {
 exports.getClubDashboard = async (req, res) => {
   try {
     const userId = req.userId;
-    const hasAccess = await Subscription.isActive(userId);
-
-    if (!hasAccess) {
-      return res.status(403).json({ error: 'Assinatura necessária' });
+    const tenantId = req.user?.club_tenant_id ?? null;
+    let hasAccess = false;
+    if (tenantId) {
+      const tenant = await require('../config/database').query(
+        "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+        [tenantId, userId]
+      );
+      hasAccess = Boolean(tenant.rows[0]);
+    } else {
+      hasAccess = await Subscription.isActive(userId);
     }
 
-    const tenantId = req.user?.club_tenant_id ?? null;
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Assinatura necessária ou ambiente exclusivo ainda não ativado.' });
+    }
     const recentAthletes = await Athlete.search({}, tenantId);
     const featuredVideos = await require('../models/video.model').getFeatured(4, false, tenantId); // respeita o ambiente do clube
 
