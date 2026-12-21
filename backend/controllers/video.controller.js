@@ -275,7 +275,7 @@ exports.getPlaybackUrl = async (req, res) => {
 
     const playbackUrl = await generateTemporaryVideoUrl(video.video_url);
     res.set('Cache-Control', 'no-store, private');
-    res.json({ playback_url: playbackUrl, expires_in: 300 });
+    res.json({ playback_url: playbackUrl, expires_in: 3600 });
   } catch (error) {
     console.error('Erro ao gerar acesso temporário ao vídeo:', error);
     res.status(422).json({ error: error.message || 'Não foi possível liberar o vídeo.' });
