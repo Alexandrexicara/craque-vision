@@ -44,7 +44,7 @@ const Register = () => {
     if (!formData.name.trim()) return 'Nome é obrigatório';
     if (!formData.email.trim()) return 'E-mail é obrigatório';
     if (!formData.password) return 'Senha é obrigatória';
-    if (formData.password.length < 6) return 'Senha deve ter pelo menos 6 caracteres';
+    if (formData.password.length < 8) return 'Senha deve ter pelo menos 8 caracteres';
     if (formData.password !== formData.confirmPassword) return 'Senhas não coincidem';
     return null;
   };
@@ -73,7 +73,8 @@ const Register = () => {
       name: formData.name,
       email: formData.email,
       password: formData.password,
-      user_type: formData.user_type
+      user_type: clubSlug ? 'athlete' : formData.user_type,
+      club_slug: clubSlug || undefined
     });
     
     if (result.success) {
@@ -100,7 +101,7 @@ const Register = () => {
               <Trophy className="w-8 h-8 text-accent" />
             </div>
             <h1 className="text-2xl font-bold text-white mb-2">Criar Conta</h1>
-            <p className="text-gray-400">Junte-se à maior plataforma de talentos</p>
+            <p className="text-gray-400">{clubSlug ? 'Seu cadastro será enviado ao ambiente exclusivo deste clube.' : 'Junte-se à maior plataforma de talentos'}</p>
             <div className="mt-4 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-left">
               <p className="text-sm font-semibold text-accent">Cadastro gratuito para os primeiros 50 atletas</p>
               <p className="mt-1 text-sm text-gray-300">Oferta exclusiva para atletas. Olheiros e clubes precisam de um plano pago para acessar os recursos da plataforma.</p>
@@ -176,7 +177,7 @@ const Register = () => {
                     value={formData.password}
                     onChange={handleChange}
                     className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 pl-10 pr-12 text-white placeholder-gray-500 focus:border-accent focus:outline-none transition-colors"
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Mínimo 8 caracteres"
                   />
                   <button
                     type="button"
@@ -218,10 +219,10 @@ const Register = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-4">
-                  Que tipo de usuário você é?
+                  {clubSlug ? 'Cadastro de atleta para o clube' : 'Que tipo de usuário você é?'}
                 </label>
                 <div className="grid grid-cols-1 gap-4">
-                  {userTypes.map((type) => {
+                  {(clubSlug ? userTypes.filter(type => type.id === 'athlete') : userTypes).map((type) => {
                     const Icon = type.icon;
                     return (
                       <button
