@@ -88,6 +88,15 @@ const AthleteDashboard = () => {
     fetchData();
   }, []);
 
+  const handleVideoClick = async (video) => {
+    try {
+      const { data } = await api.get(`/videos/${video.id}/playback`);
+      setSelectedVideo({ ...video, video_url: data.playback_url });
+    } catch (error) {
+      alert(error.response?.data?.error || 'Não foi possível liberar este vídeo.');
+    }
+  };
+
   const fetchData = async () => {
     try {
       const [athleteRes, videosRes] = await Promise.all([
@@ -482,7 +491,7 @@ const AthleteDashboard = () => {
                       <div key={video.id} className="relative">
                         <VideoCard 
                           video={video} 
-                          onClick={() => setSelectedVideo(video)}
+                          onClick={() => handleVideoClick(video)}
                         />
                         <span className={`absolute top-3 right-3 text-xs font-bold px-2 py-1 rounded ${
                           video.status === 'approved' ? 'bg-green-500/20 text-green-400' :
