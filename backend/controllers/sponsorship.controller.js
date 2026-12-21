@@ -63,6 +63,7 @@ exports.getSponsorInbox = async (req, res) => {
              a.sport, a.position, u.name AS athlete_name
       FROM videos v JOIN athletes a ON a.id = v.athlete_id JOIN users u ON u.id = a.user_id
       WHERE v.sponsor_club_user_id = $1 AND v.visibility = 'sponsor_private'
+        AND a.club_tenant_id IS NULL
       ORDER BY v.created_at DESC
     `, [req.userId]);
     res.json(result.rows);
