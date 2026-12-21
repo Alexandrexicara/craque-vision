@@ -30,6 +30,20 @@ function getCloudinaryVideoIdentity(deliveryUrl) {
   return { publicId, format: extension, deliveryType };
 }
 
+function createAuthenticatedVideoDeliveryUrl(asset) {
+  if (!asset?.public_id || !asset?.format || !asset?.version) {
+    throw new Error('Dados do arquivo de vídeo inválidos.');
+  }
+  return cloudinary.url(asset.public_id, {
+    resource_type: 'video',
+    type: 'authenticated',
+    version: asset.version,
+    format: asset.format,
+    secure: true,
+    sign_url: true
+  });
+}
+
 async function generateTemporaryVideoUrl(deliveryUrl) {
   const { publicId, format, deliveryType } = getCloudinaryVideoIdentity(deliveryUrl);
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
@@ -41,4 +55,4 @@ async function generateTemporaryVideoUrl(deliveryUrl) {
   });
 }
 
-module.exports = { generateTemporaryVideoUrl, getCloudinaryVideoIdentity };
+module.exports = { generateTemporaryVideoUrl, getCloudinaryVideoIdentity, createAuthenticatedVideoDeliveryUrl };
