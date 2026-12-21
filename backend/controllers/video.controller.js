@@ -249,6 +249,17 @@ exports.getPlaybackUrl = async (req, res) => {
     if (!allowed && video.visibility === 'sponsor_private') {
       allowed = user?.user_type === 'club' &&
         Number(video.sponsor_club_user_id) === Number(req.userId);
+      if (allowed) {
+        const sponsorPlan = await require('../config/database').query(
+          `SELECT id FROM subscriptions
+           WHERE user_id = $1 AND plan_name = 'club_sponsor'
+             AND status = 'active' AND payment_status = 'approved'
+             AND expires_at > NOW()
+           ORDER BY created_at DESC LIMIT 1`,
+          [req.userId]
+        );
+        allowed = Boolean(sponsorPlan.rows[0]);
+      }
     } else if (!allowed && isOwnerAthlete) {
       allowed = true;
     } else if (!allowed && user?.user_type === 'athlete' && !user.club_tenant_id && video.visibility === 'public' && video.status === 'approved' && !video.club_tenant_id) {
