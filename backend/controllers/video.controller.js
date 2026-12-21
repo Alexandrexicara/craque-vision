@@ -253,11 +253,12 @@ exports.getPlaybackUrl = async (req, res) => {
       video = await Video.findById(id, user?.club_tenant_id || null);
     }
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado.' });
+    const visibility = video.visibility || 'public';
 
     let allowed = user?.user_type === 'admin';
     const isOwnerAthlete = user?.user_type === 'athlete' && Number(video.user_id) === Number(req.userId);
 
-    if (!allowed && video.visibility === 'sponsor_private') {
+    if (!allowed && visibility === 'sponsor_private') {
       allowed = user?.user_type === 'club' &&
         Number(video.sponsor_club_user_id) === Number(req.userId);
       if (allowed) {
@@ -273,13 +274,13 @@ exports.getPlaybackUrl = async (req, res) => {
       }
     } else if (!allowed && isOwnerAthlete) {
       allowed = true;
-    } else if (!allowed && user?.user_type === 'athlete' && !user.club_tenant_id && video.visibility === 'public' && video.status === 'approved' && !video.club_tenant_id) {
+    } else if (!allowed && user?.user_type === 'athlete' && !user.club_tenant_id && visibility === 'public' && video.status === 'approved' && !video.club_tenant_id) {
       const athlete = await Athlete.findByUserId(req.userId);
       if (athlete) {
         const ownVideos = await Video.findByAthleteIdAll(athlete.id);
         allowed = ownVideos.length > 0;
       }
-    } else if (!allowed && video.visibility === 'public' && video.status === 'approved') {
+    } else if (!allowed && visibility === 'public' && video.status === 'approved') {
       if (video.club_tenant_id) {
         if (user?.user_type === 'club' && Number(user.club_tenant_id) === Number(video.club_tenant_id)) {
           const tenant = await require('../config/database').query(
