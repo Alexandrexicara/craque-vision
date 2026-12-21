@@ -3,6 +3,17 @@ const Carousel = require('../models/carousel.model');
 const jwt = require('jsonwebtoken');
 const { createAuthenticatedVideoDeliveryUrl } = require('../utils/temporary-video-url');
 
+async function hasActiveSponsorPlan(userId) {
+  const result = await pool.query(`
+    SELECT id FROM subscriptions
+    WHERE user_id = $1 AND plan_name = 'club_sponsor'
+      AND status = 'active' AND payment_status = 'approved'
+      AND expires_at > NOW()
+    ORDER BY created_at DESC LIMIT 1
+  `, [userId]);
+  return Boolean(result.rows[0]);
+}
+
 exports.getActiveSponsors = async (req, res) => {
   try {
     const result = await pool.query(`
@@ -81,6 +92,9 @@ exports.submitSponsoredVideo = async (req, res) => {
 exports.getSponsorInbox = async (req, res) => {
   try {
     if (req.user?.club_tenant_id) return res.json([]);
+    if (!(await hasActiveSponsorPlan(req.userId))) {
+      return res.status(403).json({ error: 'É necessário manter o patrocínio ativo para acessar os vídeos recebidos.' });
+    }
     const result = await pool.query(`
       SELECT v.id, v.title, v.type, v.description, v.athlete_note, v.thumbnail, v.created_at,
              a.sport, a.position, u.name AS athlete_name
@@ -97,6 +111,9 @@ exports.resolveSponsoredVideo = async (req, res) => {
   try {
     const { action } = req.body;
     if (!['publish', 'discard'].includes(action)) return res.status(400).json({ error: 'Ação inválida.' });
+    if (!(await hasActiveSponsorPlan(req.userId))) {
+      return res.status(403).json({ error: 'É necessário manter o patrocínio ativo para gerenciar os vídeos recebidos.' });
+    }
     const visibility = action === 'publish' ? 'public' : 'discarded';
     const status = action === 'publish' ? 'approved' : 'rejected';
     const result = await pool.query(`
