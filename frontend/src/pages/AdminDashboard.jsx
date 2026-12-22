@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   Users, Video, CreditCard, BarChart3, AlertCircle, KeyRound,
@@ -8,6 +9,8 @@ import {
 import api from '../services/api';
 
 const AdminDashboard = () => {
+  const { startAdminAccessSession } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState({});
   const [users, setUsers] = useState([]);
@@ -21,11 +24,21 @@ const AdminDashboard = () => {
   const [carouselLink, setCarouselLink] = useState('');
   const [carouselFile, setCarouselFile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [accessSessionExpired, setAccessSessionExpired] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const carouselInputRef = useRef(null);
 
   useEffect(() => {
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get('admin-access-expired') !== '1') return;
+    setAccessSessionExpired(true);
+    currentUrl.searchParams.delete('admin-access-expired');
+    window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
   }, []);
 
   const fetchData = async () => {
@@ -105,6 +118,18 @@ const AdminDashboard = () => {
     } catch (_) {
       setTenantNotice('Não foi possível copiar automaticamente. Link: ' + url);
     }
+  };
+
+  const enterAdminAccess = async (role) => {
+    setTenantError('');
+    setAccessLoading(true);
+    const result = await startAdminAccessSession(role);
+    setAccessLoading(false);
+    if (!result.success) {
+      setTenantError(result.error);
+      return;
+    }
+    navigate(role === 'exclusive_club' ? '/clube/configuracao' : '/scout');
   };
 
   const handleApproveSubscription = async (subId) => {
@@ -189,6 +214,8 @@ const AdminDashboard = () => {
           <h1 className="text-3xl font-bold text-white mb-2">Painel Administrativo</h1>
           <p className="text-gray-400">Gerencie usuários, vídeos e assinaturas</p>
         </div>
+
+        {accessSessionExpired && <div role="status" className="mb-6 rounded-lg border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">A sessão de acesso expirou após 20 minutos. A sessão de administrador foi preservada; pode entrar novamente num dos três perfis.</div>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="card p-6">
@@ -362,6 +389,15 @@ const AdminDashboard = () => {
                 </div>
                 {tenantError && <p className="mb-4 rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm text-accent break-all">{tenantError}</p>}
                 {tenantNotice && <p className="mb-4 rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-400 break-all">{tenantNotice}</p>}
+                <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-5">
+                  <h4 className="text-white font-semibold mb-1">Aceder às três áreas reais sem cobrança</h4>
+                  <p className="text-gray-400 text-sm mb-4">A sessão dura até 20 minutos e usa dados/funcionalidades reais. Favoritos e alterações no tenant próprio são persistidos; não cria assinatura nem inicia cobranças. No clube personalizado, a criação do tenant só acontece quando clicar em “Criar configuração”.</p>
+                  <div className="flex flex-wrap gap-3">
+                    <button disabled={accessLoading} onClick={() => enterAdminAccess('scout')} className="btn-secondary rounded-lg px-4 py-2 disabled:opacity-50">Aceder como olheiro</button>
+                    <button disabled={accessLoading} onClick={() => enterAdminAccess('club')} className="btn-secondary rounded-lg px-4 py-2 disabled:opacity-50">Aceder como clube normal</button>
+                    <button disabled={accessLoading} onClick={() => enterAdminAccess('exclusive_club')} className="btn-secondary rounded-lg px-4 py-2 disabled:opacity-50">Aceder como clube personalizado</button>
+                  </div>
+                </div>
                 {exclusiveTenants.length === 0 ? (
                   <div className="text-center py-10 text-gray-400">
                     <Building2 className="mx-auto mb-3 text-gray-500" size={36} />

@@ -15,6 +15,7 @@ const publicTenantFields = `
 
 exports.getMine = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole !== 'exclusive_club') return res.json({ tenant: null });
     const result = await pool.query(
       `SELECT id, owner_user_id, name, slug, status, logo_url, cover_url,
               sponsor_image_url, sponsor_url, custom_domain,

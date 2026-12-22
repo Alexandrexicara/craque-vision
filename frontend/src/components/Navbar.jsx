@@ -1,14 +1,36 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Menu, X, User, LogOut, Search, Home, Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const Navbar = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, stopAdminAccessSession } = useAuth();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [accessSecondsLeft, setAccessSecondsLeft] = useState(null);
+
+  useEffect(() => {
+    if (!user?.admin_access_override) {
+      setAccessSecondsLeft(null);
+      return undefined;
+    }
+    const expiresAt = Number(sessionStorage.getItem('admin_access_expires_at'));
+    if (!Number.isFinite(expiresAt) || expiresAt <= 0) {
+      setAccessSecondsLeft(null);
+      return undefined;
+    }
+    const updateRemaining = () => setAccessSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)));
+    updateRemaining();
+    const interval = window.setInterval(updateRemaining, 1000);
+    return () => window.clearInterval(interval);
+  }, [user?.admin_access_override]);
 
   const handleLogout = () => {
+    if (user?.admin_access_override) {
+      stopAdminAccessSession();
+      navigate('/admin');
+      return;
+    }
     logout();
     navigate('/');
   };
@@ -25,6 +47,7 @@ const Navbar = () => {
   };
 
   return (
+    <>
     <nav className="bg-primary-dark/95 backdrop-blur-md border-b border-accent/20 sticky top-0 z-50">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
@@ -48,7 +71,7 @@ const Navbar = () => {
             
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
-                {user?.user_type === 'club' && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
+                {user?.user_type === 'club' && !user?.admin_access_override && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
                 <Link 
                   to={getDashboardLink()}
                   className="text-gray-300 hover:text-accent transition-colors flex items-center gap-2"
@@ -109,7 +132,7 @@ const Navbar = () => {
               
               {isAuthenticated ? (
                 <>
-                  {user?.user_type === 'club' && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
+                  {user?.user_type === 'club' && !user?.admin_access_override && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
                   <Link to={getDashboardLink()} className="text-gray-300 hover:text-accent transition-colors">
                     Meu Perfil
                   </Link>
@@ -135,6 +158,15 @@ const Navbar = () => {
         )}
       </div>
     </nav>
+    {user?.admin_access_override && (
+      <div role="status" className="sticky top-16 z-40 border-b border-amber-400/40 bg-amber-950 px-4 py-3 text-amber-100">
+        <div className="container mx-auto flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm"><strong>Acesso administrativo sem cobrança: {user.admin_access_role === 'scout' ? 'olheiro' : user.admin_access_role === 'club' ? 'clube normal' : 'clube personalizado'}.</strong> Funcionalidades reais; alterações feitas no tenant próprio ficam guardadas. Estado financeiro continua real; pagamentos e comprovativos estão bloqueados. {accessSecondsLeft === null ? 'Duração máxima de 20 minutos.' : accessSecondsLeft === 0 ? 'Sessão expirada; volte ao administrador.' : `Tempo restante: ${String(Math.floor(accessSecondsLeft / 60)).padStart(2, '0')}:${String(accessSecondsLeft % 60).padStart(2, '0')}.`}</p>
+          <button onClick={handleLogout} className="shrink-0 rounded border border-amber-200/40 px-3 py-1 text-sm hover:bg-amber-900">Voltar ao administrador</button>
+        </div>
+      </div>
+    )}
+    </>
   );
 };
 

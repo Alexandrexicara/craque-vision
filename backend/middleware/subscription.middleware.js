@@ -6,6 +6,10 @@ exports.requireSubscription = async (req, res, next) => {
   try {
     const user = req.user;
 
+    // A autenticação valida que o override pertence a um admin e limita cada
+    // método/caminho. O acesso não cria nem altera uma assinatura.
+    if (req.adminAccessOverride) return next();
+
     // Admin sempre tem acesso
     if (user.user_type === 'admin') return next();
 

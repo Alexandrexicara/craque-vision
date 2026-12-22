@@ -11,6 +11,7 @@ import VideoCard from '../components/VideoCard';
 
 const ScoutDashboard = () => {
   const { user, updateUser } = useAuth();
+  const adminAccessOverride = Boolean(user?.admin_access_override);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [favorites, setFavorites] = useState([]);
   const [recentAthletes, setRecentAthletes] = useState([]);
@@ -33,7 +34,7 @@ const ScoutDashboard = () => {
         const tenantRes = await api.get('/club-tenants/me');
         tenant = tenantRes.data.tenant;
         setExclusiveTenant(tenant);
-        if (tenant && tenant.status !== 'active') {
+        if (tenant && tenant.status !== 'active' && !adminAccessOverride) {
           setFavorites([]);
           setRecentAthletes([]);
           setFeaturedVideos([]);
@@ -100,13 +101,13 @@ const ScoutDashboard = () => {
     );
   }
 
-  const isExclusiveClub = user?.user_type === 'club' && exclusiveTenant?.status === 'active';
-  const isTenantPending = user?.user_type === 'club' && exclusiveTenant && exclusiveTenant.status !== 'active';
-  const isSubscribed = Boolean(subscription?.is_active || isExclusiveClub);
+  const isExclusiveClub = user?.user_type === 'club' && Boolean(exclusiveTenant) && (exclusiveTenant.status === 'active' || adminAccessOverride);
+  const isTenantPending = user?.user_type === 'club' && exclusiveTenant && exclusiveTenant.status !== 'active' && !adminAccessOverride;
+  const isSubscribed = Boolean(subscription?.is_active || isExclusiveClub || adminAccessOverride);
   const daysUntilExpiry = subscription?.days_until_expiry || 0;
   const expiringSoon = !isExclusiveClub && (subscription?.expiring_soon || false);
-  const isPendingPayment = !isExclusiveClub && subscription?.payment_status === 'pending' && !subscription?.is_active;
-  const isExpired = !isExclusiveClub && subscription?.status === 'expired';
+  const isPendingPayment = !adminAccessOverride && !isExclusiveClub && subscription?.payment_status === 'pending' && !subscription?.is_active;
+  const isExpired = !adminAccessOverride && !isExclusiveClub && subscription?.status === 'expired';
 
   // Tela de não assinante / pendente / expirado
   if (isTenantPending || !isSubscribed || isExpired || isPendingPayment) {
@@ -172,7 +173,7 @@ const ScoutDashboard = () => {
     <div className="min-h-screen py-8">
       <div className="container mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">{isExclusiveClub ? 'Painel exclusivo — ' + exclusiveTenant.name : 'Painel do Olheiro'}</h1>
+          <h1 className="text-3xl font-bold text-white mb-2">{isExclusiveClub ? 'Painel exclusivo — ' + exclusiveTenant.name : adminAccessOverride && user?.admin_access_role === 'exclusive_club' ? 'Painel do clube personalizado' : user?.user_type === 'club' ? 'Painel do Clube' : 'Painel do Olheiro'}</h1>
           <p className="text-gray-400">{isExclusiveClub ? 'Gerencie os atletas e vídeos cadastrados exclusivamente no ambiente do seu clube.' : 'Gerencie seus favoritos e descubra novos talentos'}</p>
         </div>
 
@@ -194,9 +195,7 @@ const ScoutDashboard = () => {
                         <Crown className="w-6 h-6 text-accent" />
                       </div>
                     )}
-                    <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Camera className="w-4 h-4 text-white" />
-                    </div>
+                    <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"><Camera className="w-4 h-4 text-white" /></div>
                     {avatarUploading && (
                       <div className="absolute inset-0 rounded-full bg-black/70 flex items-center justify-center">
                         <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-accent"></div>
@@ -213,7 +212,7 @@ const ScoutDashboard = () => {
                   <div>
                     <h3 className="font-semibold text-white">{user?.name}</h3>
                     <p className="text-accent text-sm">
-                      {isExclusiveClub ? 'Plataforma Exclusiva' : (subscription?.plan_details?.name || 'Assinante')}
+                      {adminAccessOverride ? 'Acesso administrativo sem cobrança' : isExclusiveClub ? 'Plataforma Exclusiva' : (subscription?.plan_details?.name || 'Assinante')}
                     </p>
                   </div>
                 </div>
@@ -221,7 +220,7 @@ const ScoutDashboard = () => {
                 <div className="bg-accent/10 border border-accent/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 text-accent">
                     <CheckCircle className="w-4 h-4" />
-                    <span className="text-sm font-medium">{isExclusiveClub ? 'Ambiente Exclusivo Ativo' : 'Assinatura Ativa'}</span>
+                    <span className="text-sm font-medium">{adminAccessOverride ? 'Acesso administrativo sem cobrança' : isExclusiveClub ? 'Ambiente Exclusivo Ativo' : 'Assinatura Ativa'}</span>
                   </div>
                   {subscription?.expires_at && (
                     <p className="text-gray-400 text-xs mt-1">
@@ -282,7 +281,7 @@ const ScoutDashboard = () => {
                   <Search className="w-5 h-5" />
                   Buscar Atletas
                 </Link>
-                {isExclusiveClub && (
+                {(isExclusiveClub || (adminAccessOverride && user?.admin_access_role === 'exclusive_club')) && (
                   <Link
                     to="/clube/configuracao"
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-primary-dark transition-colors"

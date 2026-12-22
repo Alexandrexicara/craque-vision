@@ -2,8 +2,10 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/admin.controller');
 const passwordResetController = require('../controllers/password-reset.controller');
+const adminAccessSessionController = require('../controllers/admin-test-session.controller');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 
+router.post('/access-session', authenticate, authorize('admin'), adminAccessSessionController.create);
 router.get('/stats', authenticate, authorize('admin'), adminController.getDashboardStats);
 router.get('/users', authenticate, authorize('admin'), adminController.getAllUsers);
 router.get('/exclusive-club-tenants', authenticate, authorize('admin'), adminController.getExclusiveClubTenants);

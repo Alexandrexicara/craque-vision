@@ -21,6 +21,7 @@ const PLAN_PRICES = {
 
 const SubscriptionPayment = () => {
   const { user, isAuthenticated } = useAuth();
+  const adminAccessOverride = Boolean(user?.admin_access_override);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const planKey = searchParams.get('plano') || 'scout_pro';
@@ -46,6 +47,7 @@ const SubscriptionPayment = () => {
       return;
     }
     checkExistingSubscription();
+    if (adminAccessOverride) return;
     if (searchParams.get('sumup') === 'return') {
       let attempts = 0;
       const verify = async () => {
@@ -87,6 +89,7 @@ const SubscriptionPayment = () => {
   };
 
   const handleCreateSubscription = async () => {
+    if (adminAccessOverride) return;
     try {
       setError('');
       const res = await api.post('/payments/subscription', { plan_name: planKey });
@@ -98,6 +101,7 @@ const SubscriptionPayment = () => {
   };
 
   const handleSumupPayment = async () => {
+    if (adminAccessOverride) return;
     try {
       setSumupLoading(true);
       setError('');
@@ -121,6 +125,7 @@ const SubscriptionPayment = () => {
   };
 
   const handleUploadProof = async () => {
+    if (adminAccessOverride) return;
     if (!proofFile) {
       setError('Selecione o comprovante primeiro.');
       return;
@@ -163,6 +168,25 @@ const SubscriptionPayment = () => {
   const isActive = subStatus === 'active';
   const isRejected = subStatus === 'cancelled' || paymentStatus === 'rejected';
 
+  if (adminAccessOverride) {
+    return (
+      <div className="min-h-screen py-12">
+        <div className="container mx-auto px-4 max-w-3xl">
+          <div className="card p-8">
+            <h1 className="text-3xl font-bold text-white mb-4">Acesso administrativo sem cobrança</h1>
+            <p className="text-gray-300 mb-5">O acesso a esta área foi concedido ao perfil administrativo. Isso não cria uma assinatura nem altera pagamentos.</p>
+            <div className="rounded-lg border border-gray-700 bg-primary-dark/50 p-4 mb-6">
+              <p className="text-gray-400 text-sm">Estado financeiro real da conta</p>
+              {subscription ? <p className="text-white mt-1">Assinatura registada: {subscription.status} · pagamento: {subscription.payment_status || 'sem estado de pagamento'}{subscription.expires_at ? ` · expira em ${new Date(subscription.expires_at).toLocaleDateString('pt-BR')}` : ''}</p> : <p className="text-white mt-1">Não existe assinatura registada para esta conta.</p>}
+            </div>
+            <p className="text-amber-200 text-sm mb-6">Checkout, criação de assinatura e envio de comprovativos estão indisponíveis nesta sessão administrativa.</p>
+            <Link to={user?.admin_access_role === 'exclusive_club' ? '/clube/configuracao' : '/scout'} className="btn-primary inline-flex items-center gap-2">Voltar à área <ArrowRight className="w-4 h-4" /></Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen py-12">
       <div className="container mx-auto px-4 max-w-3xl">
@@ -174,7 +198,6 @@ const SubscriptionPayment = () => {
             Finalize o pagamento para acessar a plataforma
           </p>
         </div>
-
         {/* Card do Plano */}
         <div className="card p-6 mb-6">
           <div className="flex items-center justify-between">

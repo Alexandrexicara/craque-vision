@@ -35,6 +35,7 @@ exports.getPixInfo = async (req, res) => {
 
 exports.createSubscriptionPayment = async (req, res) => {
   try {
+    if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode iniciar cobranças.' });
     const userId = req.userId;
     const { plan_name } = req.body;
 
@@ -81,6 +82,7 @@ exports.createSubscriptionPayment = async (req, res) => {
 // Scout/Club envia comprovante de pagamento da assinatura
 exports.uploadSubscriptionProof = async (req, res) => {
   try {
+    if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode enviar comprovativos de pagamento.' });
     const userId = req.userId;
     const { subscription_id } = req.body;
 
@@ -161,7 +163,12 @@ exports.getMySubscriptionStatus = async (req, res) => {
     const subscription = await Subscription.findByUserId(userId);
 
     if (!subscription) {
-      return res.json({ has_subscription: false, subscription: null });
+      return res.json({
+        has_subscription: false,
+        subscription: null,
+        admin_access_override: Boolean(req.adminAccessOverride),
+        access_waived: Boolean(req.adminAccessOverride)
+      });
     }
 
     const isActive = await Subscription.isActive(userId);
@@ -171,6 +178,8 @@ exports.getMySubscriptionStatus = async (req, res) => {
 
     res.json({
       has_subscription: true,
+      admin_access_override: Boolean(req.adminAccessOverride),
+      access_waived: Boolean(req.adminAccessOverride),
       subscription: {
         ...subscription,
         is_active: isActive,
@@ -196,6 +205,7 @@ exports.getPendingSubscriptions = async (req, res) => {
 
 exports.confirmPayment = async (req, res) => {
   try {
+    if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode criar pagamentos ou assinaturas.' });
     const { type, plan_name } = req.body;
     if (type !== 'subscription') {
       return res.status(400).json({ error: 'Tipo de pagamento inválido.' });

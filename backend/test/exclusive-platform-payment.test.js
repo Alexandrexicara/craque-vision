@@ -244,3 +244,42 @@ test('SumUp retry recovers a checkout after a lost create response without creat
   assert.equal(second.body.reused, true);
   assert.equal(createCount, 1);
 });
+
+test('exclusive admin access returns persisted billing state without provider calls', async () => {
+  tenantFixture = {
+    id: 7,
+    status: 'pending_setup',
+    setup_payment_status: 'unpaid',
+    setup_price: '10000.00',
+    sumup_checkout_id: null,
+    monthly_price: '1000.00',
+    mp_status: 'not_started',
+    mp_overdue_since: null,
+    mp_preapproval_id: null,
+    mp_next_payment_date: null
+  };
+  const response = makeResponse();
+  await controller.billingStatus({ adminAccessOverride: true, adminAccessRole: 'exclusive_club', userId: 7 }, response);
+
+  assert.equal(response.code, 200);
+  assert.equal(response.body.admin_access_override, true);
+  assert.equal(response.body.access_waived, true);
+  assert.equal(response.body.status, 'pending_setup');
+  assert.equal(response.body.activated, false);
+  assert.equal(response.body.setup.status, 'unpaid');
+  assert.equal(response.body.maintenance.status, 'not_started');
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /^SELECT t\./);
+  assert.deepEqual(providerRequests, []);
+});
+
+test('admin access cannot start either exclusive-club charge', async () => {
+  for (const action of [controller.createSetupCheckout, controller.createMaintenanceSubscription]) {
+    const response = makeResponse();
+    await action({ adminAccessOverride: true, userId: 7 }, response);
+    assert.equal(response.code, 403);
+    assert.match(response.body.error, /não pode iniciar/i);
+  }
+  assert.deepEqual(queries, []);
+  assert.deepEqual(providerRequests, []);
+});

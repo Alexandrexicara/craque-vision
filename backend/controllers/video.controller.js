@@ -119,6 +119,7 @@ exports.getAthleteVideos = async (req, res) => {
   try {
     const { athleteId } = req.params;
     const user = req.user;
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !user?.club_tenant_id) return res.json([]);
     if (user.user_type === 'athlete' && user.club_tenant_id) {
       const own = await Athlete.findByUserId(user.id);
       if (!own || Number(own.id) !== Number(athleteId)) return res.status(404).json({ error: 'Atleta não encontrado.' });
@@ -138,6 +139,7 @@ exports.getAthleteVideos = async (req, res) => {
 exports.getVideoById = async (req, res) => {
   try {
     const { id } = req.params;
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.status(404).json({ error: 'Vídeo não encontrado.' });
     const video = await Video.findById(id, req.user?.club_tenant_id || null);
 
     if (!video || (req.user?.user_type === 'athlete' && req.user.club_tenant_id && Number(video.user_id) !== Number(req.userId))) {
@@ -164,7 +166,7 @@ exports.getFeaturedVideos = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 6;
     const user = req.user;
-
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !user?.club_tenant_id) return res.json([]);
     // 24h se aplica a TODO olheiro (normal e Elite)
     // Clubes, atletas e admin veem imediatamente
     let apply24h = user ? (user.user_type === 'scout') : false;
@@ -192,6 +194,11 @@ exports.getPublicFeaturedVideos = async (req, res) => {
     let canWatch = false;
 
     if (user) {
+      if (req.adminAccessOverride) {
+        if (req.adminAccessRole === 'exclusive_club' && !user.club_tenant_id) return res.json({ videos: [], canWatch: false });
+        canWatch = true;
+        apply24h = req.adminAccessRole === 'scout';
+      } else
       // Admin, atleta com vídeo, scout/club com assinatura ativa
       if (user.user_type === 'admin') {
         canWatch = true;
@@ -254,6 +261,19 @@ exports.getPlaybackUrl = async (req, res) => {
     }
     if (!video) return res.status(404).json({ error: 'Vídeo não encontrado.' });
     const visibility = video.visibility || 'public';
+
+    if (req.adminAccessOverride) {
+      const roleTenantId = user?.club_tenant_id || null;
+      const tenantRequired = req.adminAccessRole !== 'exclusive_club' || Boolean(roleTenantId);
+      const tenantMatches = tenantRequired && Number(video.club_tenant_id || 0) === Number(roleTenantId || 0);
+      const scoutDelayPassed = req.adminAccessRole !== 'scout' ||
+        new Date(video.created_at).getTime() <= Date.now() - 24 * 60 * 60 * 1000;
+      const accessAllowed = visibility === 'public' && video.status === 'approved' && tenantMatches && scoutDelayPassed;
+      if (!accessAllowed) return res.status(403).json({ error: 'Este vídeo não está disponível para este perfil ou ainda não passou pelo prazo de acesso do olheiro.' });
+      const playbackUrl = await generateTemporaryVideoUrl(video.video_url);
+      res.set('Cache-Control', 'no-store, private');
+      return res.json({ playback_url: playbackUrl, expires_in: 3600, admin_access_override: true });
+    }
 
     let allowed = user?.user_type === 'admin';
     const isOwnerAthlete = user?.user_type === 'athlete' && Number(video.user_id) === Number(req.userId);

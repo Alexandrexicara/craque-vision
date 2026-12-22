@@ -5,6 +5,7 @@ const Subscription = require('../models/subscription.model');
 const pool = require('../config/database');
 
 async function hasScoutAccess(req) {
+  if (req.adminAccessOverride) return true;
   if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
     const tenant = await pool.query(
       "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
@@ -17,6 +18,7 @@ async function hasScoutAccess(req) {
 
 exports.searchAthletes = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.json([]);
     const userId = req.userId;
     const hasActiveSubscription = await hasScoutAccess(req);
 
@@ -34,6 +36,7 @@ exports.searchAthletes = async (req, res) => {
 
 exports.getAthleteDetails = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.status(404).json({ error: 'Atleta não encontrado.' });
     const userId = req.userId;
     const hasActiveSubscription = await hasScoutAccess(req);
 
@@ -48,8 +51,8 @@ exports.getAthleteDetails = async (req, res) => {
       return res.status(404).json({ error: 'Atleta não encontrado' });
     }
 
-    const videos = (await Video.findByAthleteId(id, false, req.user?.club_tenant_id || null))
-      .map(({ video_url, ...video }) => ({ ...video, video_url: null }));
+    let videos = await Video.findByAthleteId(id, false, req.user?.club_tenant_id || null);
+    videos = videos.map(({ video_url, ...video }) => ({ ...video, video_url: null }));
 
     res.json({
       ...athlete,
@@ -62,6 +65,7 @@ exports.getAthleteDetails = async (req, res) => {
 
 exports.addFavorite = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.status(404).json({ error: 'Crie primeiro o ambiente personalizado.' });
     const userId = req.userId;
     const { athlete_id } = req.body;
 
@@ -90,6 +94,7 @@ exports.addFavorite = async (req, res) => {
 
 exports.getFavorites = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.json([]);
     const userId = req.userId;
     const favorites = await Favorite.findByUserId(userId, req.user?.club_tenant_id || null);
     res.json(favorites);
@@ -100,6 +105,7 @@ exports.getFavorites = async (req, res) => {
 
 exports.removeFavorite = async (req, res) => {
   try {
+    if (req.adminAccessOverride && req.adminAccessRole === 'exclusive_club' && !req.user?.club_tenant_id) return res.status(404).json({ error: 'Crie primeiro o ambiente personalizado.' });
     const userId = req.userId;
     const { athleteId } = req.params;
 

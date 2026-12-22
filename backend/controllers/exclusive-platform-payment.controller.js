@@ -183,6 +183,7 @@ function maintenanceIdempotencyKey(tenant) {
 
 exports.createSetupCheckout = async (req, res) => {
   try {
+    if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode iniciar uma cobrança de implantação.' });
     const tenant = await getTenant(req.userId);
     if (tenant.setup_payment_status === 'paid') return res.status(409).json({ error: 'A implantação já está paga.' });
     const merchantCode = String(process.env.SUMUP_MERCHANT_CODE || '').trim();
@@ -231,6 +232,7 @@ exports.createSetupCheckout = async (req, res) => {
 
 exports.createMaintenanceSubscription = async (req, res) => {
   try {
+    if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode iniciar uma assinatura recorrente.' });
     const tenant = await getTenant(req.userId);
     if (tenant.mp_status === 'authorized' && tenant.mp_preapproval_id) {
       const current = await mercadopago('/preapproval/' + encodeURIComponent(tenant.mp_preapproval_id));
@@ -283,6 +285,19 @@ exports.createMaintenanceSubscription = async (req, res) => {
 
 exports.billingStatus = async (req, res) => {
   try {
+    if (req.adminAccessOverride) {
+      if (req.adminAccessRole !== 'exclusive_club') return res.status(403).json({ error: 'O estado financeiro pertence ao perfil de clube personalizado.' });
+      const tenant = await getTenant(req.userId);
+      const nextDate = tenant.mp_next_payment_date ? new Date(tenant.mp_next_payment_date).toISOString() : null;
+      return res.json({
+        status: tenant.status,
+        setup: { status: tenant.setup_payment_status, amount: Number(tenant.setup_price), provider: 'SumUp', checkout_id: tenant.sumup_checkout_id || null },
+        maintenance: { status: tenant.mp_status, overdue: Boolean(tenant.mp_overdue_since), amount: Number(tenant.monthly_price), provider: 'Mercado Pago', preapproval_id: tenant.mp_preapproval_id || null, next_payment_date: nextDate },
+        activated: tenant.status === 'active',
+        admin_access_override: true,
+        access_waived: true
+      });
+    }
     let tenant = await getTenant(req.userId);
     await refreshSetup(tenant);
     tenant = await getTenant(req.userId);
