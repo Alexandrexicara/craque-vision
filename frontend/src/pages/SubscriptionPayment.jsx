@@ -137,7 +137,7 @@ const SubscriptionPayment = () => {
       },
       onApprove: async (data) => {
         const response = await api.post('/payments/paypal/capture-order', { order_id: data.orderID });
-        if (!cancelled && response.data.status === 'active') {
+        if (!cancelled && ['active', 'already_processed'].includes(response.data.status)) {
           setSuccess('Pagamento confirmado pelo PayPal! Sua assinatura está ativa.');
           await checkExistingSubscription();
         } else if (!cancelled) {
