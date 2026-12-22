@@ -44,6 +44,25 @@ exports.getAllUsers = async (req, res) => {
   }
 };
 
+exports.getExclusiveClubTenants = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT t.id, t.name, t.slug, t.status, t.setup_payment_status,
+             t.mp_status, t.created_at,
+             COUNT(DISTINCT a.id)::int AS athlete_count,
+             COUNT(DISTINCT v.id)::int AS video_count
+      FROM club_tenants t
+      LEFT JOIN athletes a ON a.club_tenant_id = t.id
+      LEFT JOIN videos v ON v.athlete_id = a.id AND v.club_tenant_id = t.id
+      GROUP BY t.id
+      ORDER BY t.created_at DESC
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Não foi possível consultar os ambientes exclusivos.' });
+  }
+};
+
 exports.getAllVideos = async (req, res) => {
   try {
     const query = `

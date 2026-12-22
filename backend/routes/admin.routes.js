@@ -6,6 +6,7 @@ const { authenticate, authorize } = require('../middleware/auth.middleware');
 
 router.get('/stats', authenticate, authorize('admin'), adminController.getDashboardStats);
 router.get('/users', authenticate, authorize('admin'), adminController.getAllUsers);
+router.get('/exclusive-club-tenants', authenticate, authorize('admin'), adminController.getExclusiveClubTenants);
 router.post('/users/:userId/password-reset', authenticate, authorize('admin'), passwordResetController.adminGenerateReset);
 router.get('/videos', authenticate, authorize('admin'), adminController.getAllVideos);
 router.get('/subscriptions', authenticate, authorize('admin'), adminController.getAllSubscriptions);
