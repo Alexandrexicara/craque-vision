@@ -30,6 +30,12 @@ const upload = multer({
 });
 
 const sumupController = require('../controllers/sumup.controller');
+const paypalController = require('../controllers/paypal.controller');
+
+router.get('/paypal/config', paypalController.config);
+router.post('/paypal/webhook', paypalController.webhook);
+router.post('/paypal/create-order', authenticate, paypalController.createOrder);
+router.post('/paypal/capture-order', authenticate, paypalController.captureOrder);
 
 router.get('/sumup/health', sumupController.sumupHealth);
 router.post('/sumup/webhook', sumupController.sumupWebhook);
