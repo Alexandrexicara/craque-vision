@@ -3,16 +3,16 @@ const bcrypt = require('bcryptjs');
 
 class User {
   static async create(userData) {
-    const { name, email, password, user_type } = userData;
+    const { name, email, password, user_type, club_tenant_id = null } = userData;
     const hashedPassword = await bcrypt.hash(password, 10);
     
     const query = `
-      INSERT INTO users (name, email, password, user_type, email_verified, is_active)
-      VALUES ($1, $2, $3, $4, false, true)
-      RETURNING id, name, email, user_type, avatar, created_at
+      INSERT INTO users (name, email, password, user_type, email_verified, is_active, club_tenant_id)
+      VALUES ($1, $2, $3, $4, false, true, $5)
+      RETURNING id, name, email, user_type, avatar, club_tenant_id, created_at
     `;
     
-    const values = [name, email, hashedPassword, user_type];
+    const values = [name, email, hashedPassword, user_type, club_tenant_id];
     const result = await pool.query(query, values);
     return result.rows[0];
   }
@@ -25,7 +25,7 @@ class User {
 
   static async findById(id) {
     const query = `
-      SELECT id, name, email, user_type, avatar, created_at 
+      SELECT id, name, email, user_type, avatar, club_tenant_id, created_at
       FROM users 
       WHERE id = $1
     `;

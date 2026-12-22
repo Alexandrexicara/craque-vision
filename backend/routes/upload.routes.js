@@ -4,6 +4,9 @@ const { authenticate, authorize } = require('../middleware/auth.middleware');
 const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
 const stream = require('stream');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const pool = require('../config/database');
 
 // Multer com memory storage para enviar buffer ao Cloudinary
 const upload = multer({
@@ -25,11 +28,21 @@ const uploadImage = multer({
 // Helper: faz upload de buffer para o Cloudinary
 function uploadToCloudinary(buffer, folder, resourceType = 'auto') {
   return new Promise((resolve, reject) => {
+    const uploadOptions = { folder, resource_type: resourceType };
+    // Vídeos são armazenados como authenticated: originais e derivados exigem URL assinada.
+    if (resourceType === 'video') uploadOptions.type = 'authenticated';
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder, resource_type: resourceType },
+      uploadOptions,
       (error, result) => {
-        if (error) reject(error);
-        else resolve(result.secure_url);
+        if (error) return reject(error);
+        if (resourceType === 'video') {
+          return resolve({
+            public_id: result.public_id,
+            format: result.format,
+            version: result.version
+          });
+        }
+        resolve(result.secure_url);
       }
     );
     const bufferStream = new stream.PassThrough();
@@ -85,10 +98,20 @@ router.post('/video', authenticate, authorize('athlete'), (req, res) => {
     }
 
     try {
-      const videoUrl = await uploadToCloudinary(req.file.buffer, 'craque-vision/videos', 'video');
+      const asset = await uploadToCloudinary(req.file.buffer, 'craque-vision/videos', 'video');
+      const uploadTokenId = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO video_upload_tokens (jti, user_id, public_id, format, version, expires_at)
+         VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '15 minutes')`,
+        [uploadTokenId, req.userId, asset.public_id, asset.format, asset.version]
+      );
+      const videoUploadToken = jwt.sign({
+        userId: req.userId,
+        jti: uploadTokenId
+      }, process.env.JWT_SECRET, { expiresIn: '15m' });
       res.json({
         message: 'Upload realizado com sucesso',
-        video_url: videoUrl,
+        video_upload_token: videoUploadToken,
         filename: req.file.originalname,
         size: req.file.size
       });

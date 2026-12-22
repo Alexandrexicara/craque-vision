@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node backend/server.js",
+    "test": "node --test backend/test/exclusive-platform-payment.test.js",
     "build": "cd frontend && npm install && npm run build",
     "postinstall": "cd frontend && npm install && npm run build"
   },

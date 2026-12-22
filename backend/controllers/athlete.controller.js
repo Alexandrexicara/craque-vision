@@ -1,10 +1,11 @@
 const Athlete = require('../models/athlete.model');
 const User = require('../models/user.model');
+const pool = require('../config/database');
 
 exports.createProfile = async (req, res) => {
   try {
     const userId = req.userId;
-    const athleteData = { ...req.body, user_id: userId };
+    const athleteData = { ...req.body, user_id: userId, club_tenant_id: req.user?.club_tenant_id || null };
 
     const existingProfile = await Athlete.findByUserId(userId);
     if (existingProfile) {
@@ -39,7 +40,15 @@ exports.getProfile = async (req, res) => {
 exports.getAthleteById = async (req, res) => {
   try {
     const { id } = req.params;
-    const athlete = await Athlete.findById(id);
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
+      if (!active.rows[0]) return res.status(404).json({ error: 'Ambiente exclusivo indisponível.' });
+    }
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      if (!own || Number(own.id) !== Number(id)) return res.status(404).json({ error: 'Atleta não encontrado.' });
+    }
+    const athlete = await Athlete.findById(id, req.user?.club_tenant_id || null);
 
     if (!athlete) {
       return res.status(404).json({ error: 'Atleta não encontrado' });
@@ -72,8 +81,16 @@ exports.updateProfile = async (req, res) => {
 
 exports.searchAthletes = async (req, res) => {
   try {
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
+      if (!active.rows[0]) return res.json([]);
+    }
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      return res.json(own ? [own] : []);
+    }
     const filters = req.query;
-    const athletes = await Athlete.search(filters);
+    const athletes = await Athlete.search(filters, req.user?.club_tenant_id || null);
     res.json(athletes);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -82,7 +99,15 @@ exports.searchAthletes = async (req, res) => {
 
 exports.getAllAthletes = async (req, res) => {
   try {
-    const athletes = await Athlete.search({});
+    if (req.user?.user_type === 'club' && req.user.club_tenant_id) {
+      const active = await pool.query("SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1", [req.user.club_tenant_id, req.userId]);
+      if (!active.rows[0]) return res.json([]);
+    }
+    if (req.user?.user_type === 'athlete' && req.user.club_tenant_id) {
+      const own = await Athlete.findByUserId(req.userId);
+      return res.json(own ? [own] : []);
+    }
+    const athletes = await Athlete.search({}, req.user?.club_tenant_id || null);
     res.json(athletes);
   } catch (error) {
     res.status(500).json({ error: error.message });

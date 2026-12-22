@@ -88,9 +88,9 @@ async function searchAthletes(args = {}) {
 async function callTool(name, args = {}) {
   if (name === 'craque_vision_status') {
     const [athletes, videos, sports] = await Promise.all([
-      pool.query('SELECT COUNT(*)::int AS total FROM athletes'),
-      pool.query("SELECT COUNT(*)::int AS total FROM videos WHERE status = 'approved'"),
-      pool.query('SELECT COUNT(DISTINCT sport)::int AS total FROM athletes WHERE sport IS NOT NULL AND sport <> $1', [''])
+      pool.query('SELECT COUNT(*)::int AS total FROM athletes WHERE club_tenant_id IS NULL'),
+      pool.query("SELECT COUNT(*)::int AS total FROM videos v JOIN athletes a ON a.id = v.athlete_id WHERE v.status = 'approved' AND a.club_tenant_id IS NULL"),
+      pool.query('SELECT COUNT(DISTINCT sport)::int AS total FROM athletes WHERE club_tenant_id IS NULL AND sport IS NOT NULL AND sport <> $1', [''])
     ]);
     return {
       name: 'Craque Vision',

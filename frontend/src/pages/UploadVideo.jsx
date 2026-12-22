@@ -27,7 +27,8 @@ const UploadVideo = () => {
   const [preferredClubId, setPreferredClubId] = useState('');
   const [athleteNote, setAthleteNote] = useState('');
   const [quota, setQuota] = useState(null);
-  const paymentRequired = quota ? quota.payment_required : true;
+  const unlimitedFree = Boolean(quota?.unlimited);
+  const paymentRequired = quota ? (!unlimitedFree && quota.payment_required) : true;
   const fileInputRef = useRef(null);
   const thumbInputRef = useRef(null);
   const proofInputRef = useRef(null);
@@ -183,7 +184,7 @@ const UploadVideo = () => {
       // 4. Cria registro do vídeo com comprovante
       const videoPayload = {
         ...formData,
-        video_url: videoRes.data.video_url,
+        video_upload_token: videoRes.data.video_upload_token,
         thumbnail: thumbnailUrl,
         athlete_note: submissionMode === 'sponsor' ? clubNote : athleteNote
       };
@@ -192,8 +193,14 @@ const UploadVideo = () => {
         setSuccess('✅ Vídeo enviado em privado ao clube patrocinador. Somente ele e a administração podem acessá-lo.');
       } else {
         const uploaded = await api.post('/videos', { ...videoPayload, payment_proof: proofUrl, preferred_club_id: preferredClubId ? Number(preferredClubId) : null });
-        if (uploaded.data.free_remaining !== undefined) setQuota(q => ({ ...(q || {}), free_remaining: uploaded.data.free_remaining, payment_required: uploaded.data.free_remaining <= 0 }));
-        setSuccess(paymentRequired ? '✅ Vídeo e comprovante enviados! Aguardando confirmação do admin.' : '✅ Vídeo gratuito enviado! Sua cota foi atualizada.');
+        if (uploaded.data.unlimited) {
+          setQuota(q => ({ ...(q || {}), unlimited: true, payment_required: false, free_remaining: null }));
+        } else if (uploaded.data.free_remaining !== undefined) {
+          setQuota(q => ({ ...(q || {}), free_remaining: uploaded.data.free_remaining, payment_required: uploaded.data.free_remaining <= 0 }));
+        }
+        setSuccess(uploaded.data.unlimited
+          ? '✅ Vídeo enviado gratuitamente! Seu clube oferece envios ilimitados, sem cobrança por vídeo.'
+          : (paymentRequired ? '✅ Vídeo e comprovante enviados! Aguardando confirmação do admin.' : '✅ Vídeo gratuito enviado! Sua cota foi atualizada.'));
       }
 
       setVideoFile(null);
@@ -418,8 +425,8 @@ const UploadVideo = () => {
                 <div className="rounded-xl border border-accent/30 bg-primary-dark/40 p-4 space-y-4">
                   <label className="block text-sm font-medium text-gray-300">Como deseja enviar?</label>
                   <select value={submissionMode} onChange={e => setSubmissionMode(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
-                    <option value="paid">Envio normal — {quota?.free_remaining > 0 ? `${quota.free_remaining} envios gratuitos restantes` : "R$10,00 após a cota gratuita"}</option>
-                    <option value="sponsor" disabled={!activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
+                    <option value="paid">{unlimitedFree ? 'Envio gratuito e ilimitado pelo seu clube' : (quota?.free_remaining > 0 ? `Envio normal — ${quota.free_remaining} envios gratuitos restantes` : 'Envio normal — R$10,00 após a cota gratuita')}</option>
+                    <option value="sponsor" disabled={unlimitedFree || !activeSponsors.some(club => club.is_sponsor)}>Enviar grátis para clube patrocinador</option>
                   </select>
                   {submissionMode === 'sponsor' ? (
                     <>
@@ -432,12 +439,18 @@ const UploadVideo = () => {
                     </>
                   ) : (
                     <>
-                      <select value={preferredClubId} onChange={e => setPreferredClubId(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
-                        <option value="">Sem preferência de clube</option>
-                        {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
-                      </select>
-                      <textarea value={athleteNote} onChange={e => setAthleteNote(e.target.value)} rows={2} placeholder="Mensagem ao clube escolhido (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
-                      <p className="text-sm text-gray-400">No envio normal, o vídeo continua no catálogo geral. A preferência não impede outros clubes de encontrá-lo.</p>
+                      {unlimitedFree ? (
+                        <p className="text-sm text-emerald-300">Seu vídeo será enviado gratuitamente para a base exclusiva do seu clube. Você pode enviar quantos vídeos quiser, sem cobrança por publicação.</p>
+                      ) : (
+                        <>
+                          <select value={preferredClubId} onChange={e => setPreferredClubId(e.target.value)} className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white">
+                            <option value="">Sem preferência de clube</option>
+                            {activeSponsors.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                          </select>
+                          <textarea value={athleteNote} onChange={e => setAthleteNote(e.target.value)} rows={2} placeholder="Mensagem ao clube escolhido (opcional)" className="w-full bg-primary-dark border border-gray-600 rounded-lg py-3 px-4 text-white" />
+                          <p className="text-sm text-gray-400">No envio normal, o vídeo continua no catálogo geral. A preferência não impede outros clubes de encontrá-lo.</p>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

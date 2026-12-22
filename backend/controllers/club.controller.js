@@ -31,16 +31,21 @@ exports.subscribe = async (req, res) => {
       return res.status(403).json({ error: 'Os planos de clube são exclusivos para contas de clube.' });
     }
 
+    // Nunca ativar uma assinatura com dados enviados pelo navegador.
+    // A liberação ocorre somente após confirmação do provedor ou aprovação administrativa.
+    const expiresAt = new Date();
+    expiresAt.setMonth(expiresAt.getMonth() + 1);
     const subscription = await Subscription.create({
       user_id: userId,
       plan_name,
-      status: 'active',
-      expires_at,
-      payment_id
+      status: 'pending_payment',
+      expires_at: expiresAt,
+      payment_id: null,
+      payment_status: 'pending'
     });
 
-    res.status(201).json({
-      message: 'Assinatura criada com sucesso',
+    res.status(202).json({
+      message: 'Assinatura registrada como pendente. O acesso só será liberado após a confirmação do pagamento.',
       subscription
     });
   } catch (error) {
@@ -82,14 +87,23 @@ exports.checkAccess = async (req, res) => {
 exports.getClubDashboard = async (req, res) => {
   try {
     const userId = req.userId;
-    const hasAccess = await Subscription.isActive(userId);
-
-    if (!hasAccess) {
-      return res.status(403).json({ error: 'Assinatura necessária' });
+    const tenantId = req.user?.club_tenant_id ?? null;
+    let hasAccess = false;
+    if (tenantId) {
+      const tenant = await require('../config/database').query(
+        "SELECT id FROM club_tenants WHERE id = $1 AND owner_user_id = $2 AND status = 'active' LIMIT 1",
+        [tenantId, userId]
+      );
+      hasAccess = Boolean(tenant.rows[0]);
+    } else {
+      hasAccess = await Subscription.isActive(userId);
     }
 
-    const recentAthletes = await Athlete.search({});
-    const featuredVideos = await require('../models/video.model').getFeatured(4, false); // club sempre imediato
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Assinatura necessária ou ambiente exclusivo ainda não ativado.' });
+    }
+    const recentAthletes = await Athlete.search({}, tenantId);
+    const featuredVideos = (await require('../models/video.model').getFeatured(4, false, tenantId)).map(({ video_url, ...video }) => ({ ...video, video_url: null })); // respeita o ambiente do clube e não expõe a URL de mídia
 
     res.json({
       recent_athletes: recentAthletes.slice(0, 6),

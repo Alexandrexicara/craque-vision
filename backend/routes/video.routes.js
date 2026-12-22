@@ -11,13 +11,14 @@ router.get('/upload-quota', authenticate, authorize('athlete'), videoController.
 router.get('/my-videos', authenticate, authorize('athlete'), videoController.getMyVideos);
 router.get('/featured', authenticate, requireSubscription, videoController.getFeaturedVideos);
 router.get('/public/featured', optionalAuth, videoController.getPublicFeaturedVideos);
+router.get('/:id/playback', authenticate, videoController.getPlaybackUrl);
 router.get('/athlete/:athleteId', authenticate, requireSubscription, videoController.getAthleteVideos);
 router.get('/:id', authenticate, requireSubscription, videoController.getVideoById);
 router.delete('/:id', authenticate, authorize('athlete'), videoController.deleteVideo);
 
 router.post('/like', authenticate, likeController.likeVideo);
 router.delete('/like/:videoId', authenticate, likeController.unlikeVideo);
-router.get('/:videoId/likes', likeController.getVideoLikes);
+router.get('/:videoId/likes', optionalAuth, likeController.getVideoLikes);
 router.get('/:videoId/like-status', authenticate, likeController.checkLike);
 
 module.exports = router;

@@ -79,7 +79,9 @@ class Subscription {
     const query = `
       UPDATE subscriptions 
       SET payment_proof = $1, payment_status = 'pending', updated_at = NOW()
-      WHERE id = $2 
+      WHERE id = $2
+      AND status = 'pending_payment'
+      AND COALESCE(payment_status, 'pending') <> 'approved'
       RETURNING *
     `;
     const result = await pool.query(query, [payment_proof, id]);
