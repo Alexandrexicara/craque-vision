@@ -69,7 +69,7 @@ function validatePlan(req, planName) {
   return plan;
 }
 
-async function activateSubscription(orderId, captureId) {
+async function activateSubscription(orderId, captureId, captureAmount) {
   const result = await pool.query(
     `UPDATE subscriptions
        SET status = 'active',
@@ -80,8 +80,10 @@ async function activateSubscription(orderId, captureId) {
      WHERE paypal_order_id = $1
        AND payment_method = 'paypal'
        AND status = 'pending_payment'
+       AND payment_currency = 'EUR'
+       AND payment_amount = $3
      RETURNING id, user_id, plan_name, status, payment_status, expires_at`,
-    [orderId, captureId || orderId]
+    [orderId, captureId || orderId, Number(captureAmount)]
   );
   return result.rows[0] || null;
 }
@@ -187,7 +189,7 @@ exports.captureOrder = async (req, res) => {
         Number(capture?.amount?.value) !== Number(pending.rows[0].payment_amount)) {
       return res.status(202).json({ status: 'pending', message: 'O PayPal ainda está processando o pagamento. A assinatura será liberada após a confirmação.' });
     }
-    const subscription = await activateSubscription(orderId, capture.id);
+    const subscription = await activateSubscription(orderId, capture.id, capture.amount.value);
     return res.json({
       status: subscription ? 'active' : 'already_processed',
       subscription,
@@ -222,7 +224,9 @@ exports.webhook = async (req, res) => {
     if (event.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
       const orderId = event.resource?.supplementary_data?.related_ids?.order_id;
       const captureId = event.resource?.id;
-      if (orderId) await activateSubscription(orderId, captureId);
+      if (orderId && event.resource?.amount?.currency_code === 'EUR') {
+        await activateSubscription(orderId, captureId, event.resource.amount.value);
+      }
     }
     if (event.event_type === 'PAYMENT.CAPTURE.REFUNDED') {
       const orderId = event.resource?.supplementary_data?.related_ids?.order_id;
