@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { 
   Users, Video, CreditCard, BarChart3, AlertCircle, KeyRound,
-  CheckCircle, XCircle, Trash2, Eye, Image, Upload, ImagePlus
+  CheckCircle, XCircle, Trash2, Eye, Image, Upload, ImagePlus,
+  Copy, ExternalLink, Building2
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -12,6 +13,9 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [videos, setVideos] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
+  const [exclusiveTenants, setExclusiveTenants] = useState([]);
+  const [tenantError, setTenantError] = useState('');
+  const [tenantNotice, setTenantNotice] = useState('');
   const [carousel, setCarousel] = useState([]);
   const [carouselTitle, setCarouselTitle] = useState('');
   const [carouselLink, setCarouselLink] = useState('');
@@ -26,12 +30,18 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [statsRes, usersRes, videosRes, subsRes, carouselRes] = await Promise.all([
+      setTenantError('');
+      const tenantsRequest = api.get('/admin/exclusive-club-tenants').catch((error) => {
+        setTenantError(error.response?.data?.error || 'Não foi possível carregar a lista de ambientes exclusivos.');
+        return { data: [] };
+      });
+      const [statsRes, usersRes, videosRes, subsRes, carouselRes, tenantsRes] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/admin/users'),
         api.get('/admin/videos'),
         api.get('/admin/subscriptions'),
-        api.get('/carousel/admin')
+        api.get('/carousel/admin'),
+        tenantsRequest
       ]);
 
       setStats(statsRes.data);
@@ -39,6 +49,7 @@ const AdminDashboard = () => {
       setVideos(videosRes.data);
       setSubscriptions(subsRes.data);
       setCarousel(carouselRes.data);
+      setExclusiveTenants(tenantsRes.data);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     } finally {
@@ -81,6 +92,18 @@ const AdminDashboard = () => {
       fetchData();
     } catch (error) {
       console.error('Erro ao excluir usuário:', error);
+    }
+  };
+
+  const getTenantPublicUrl = (tenant) => `${window.location.origin}/clube/${encodeURIComponent(tenant.slug)}`;
+  const getTenantSignupUrl = (tenant) => `${window.location.origin}/register?tipo=athlete&clube=${encodeURIComponent(tenant.slug)}`;
+  const copyTenantUrl = async (tenant, signup = false) => {
+    const url = signup ? getTenantSignupUrl(tenant) : getTenantPublicUrl(tenant);
+    try {
+      await navigator.clipboard.writeText(url);
+      setTenantNotice('Link copiado: ' + url);
+    } catch (_) {
+      setTenantNotice('Não foi possível copiar automaticamente. Link: ' + url);
     }
   };
 
@@ -240,6 +263,14 @@ const AdminDashboard = () => {
               Usuários
             </button>
             <button
+              onClick={() => setActiveTab('exclusive-clubs')}
+              className={`px-6 py-4 font-medium transition-colors ${
+                activeTab === 'exclusive-clubs' ? 'text-accent border-b-2 border-accent' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              Clubes exclusivos
+            </button>
+            <button
               onClick={() => setActiveTab('videos')}
               className={`px-6 py-4 font-medium transition-colors ${
                 activeTab === 'videos' ? 'text-accent border-b-2 border-accent' : 'text-gray-400 hover:text-white'
@@ -317,6 +348,76 @@ const AdminDashboard = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {activeTab === 'exclusive-clubs' && (
+              <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-5">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">Ambientes exclusivos</h3>
+                    <p className="text-sm text-gray-400">Confira os endereços e o conteúdo separado por clube. Apenas clubes ativos aceitam cadastros públicos.</p>
+                  </div>
+                  <button onClick={fetchData} className="btn-secondary px-4 py-2 rounded-lg">Atualizar lista</button>
+                </div>
+                {tenantError && <p className="mb-4 rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm text-accent break-all">{tenantError}</p>}
+                {tenantNotice && <p className="mb-4 rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-400 break-all">{tenantNotice}</p>}
+                {exclusiveTenants.length === 0 ? (
+                  <div className="text-center py-10 text-gray-400">
+                    <Building2 className="mx-auto mb-3 text-gray-500" size={36} />
+                    Nenhum ambiente exclusivo cadastrado.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px]">
+                      <thead>
+                        <tr className="text-left border-b border-gray-700">
+                          <th className="pb-3 pr-4 text-gray-400 font-medium">Clube / slug</th>
+                          <th className="pb-3 pr-4 text-gray-400 font-medium">Página pública</th>
+                          <th className="pb-3 pr-4 text-gray-400 font-medium">Cadastro de atleta</th>
+                          <th className="pb-3 pr-4 text-gray-400 font-medium">Atletas</th>
+                          <th className="pb-3 pr-4 text-gray-400 font-medium">Vídeos</th>
+                          <th className="pb-3 text-gray-400 font-medium">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {exclusiveTenants.map((tenant) => (
+                          <tr key={tenant.id} className="border-b border-gray-700/50 align-top">
+                            <td className="py-4 pr-4">
+                              <div className="font-semibold text-white">{tenant.name}</div>
+                              <div className="text-xs text-gray-500">/{tenant.slug}</div>
+                            </td>
+                            <td className="py-4 pr-4">
+                              <a href={getTenantPublicUrl(tenant)} target="_blank" rel="noreferrer" className="text-accent hover:underline break-all">
+                                {getTenantPublicUrl(tenant)} <ExternalLink className="inline" size={14} />
+                              </a>
+                              <button onClick={() => copyTenantUrl(tenant)} className="ml-2 text-gray-400 hover:text-white" title="Copiar URL pública">
+                                <Copy className="inline" size={15} />
+                              </button>
+                            </td>
+                            <td className="py-4 pr-4">
+                              <a href={getTenantSignupUrl(tenant)} target="_blank" rel="noreferrer" className="text-accent hover:underline break-all">
+                                Abrir cadastro <ExternalLink className="inline" size={14} />
+                              </a>
+                              <button onClick={() => copyTenantUrl(tenant, true)} className="ml-2 text-gray-400 hover:text-white" title="Copiar URL de cadastro">
+                                <Copy className="inline" size={15} />
+                              </button>
+                            </td>
+                            <td className="py-4 pr-4 text-white">{tenant.athlete_count || 0}</td>
+                            <td className="py-4 pr-4 text-white">{tenant.video_count || 0}</td>
+                            <td className="py-4">
+                              <span className={`inline-block rounded px-2 py-1 text-xs font-semibold ${tenant.status === 'active' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-300'}`}>
+                                {tenant.status === 'active' ? 'Ativo' : tenant.status === 'pending_payment' ? 'Aguardando pagamento' : tenant.status === 'pending_setup' ? 'Configuração pendente' : tenant.status === 'suspended' ? 'Suspenso' : tenant.status}
+                              </span>
+                              <div className="mt-1 text-xs text-gray-500">Implantação: {tenant.setup_payment_status || '—'} · Mensalidade: {tenant.mp_status || '—'}</div>
+                              {tenant.status !== 'active' && <div className="mt-1 text-xs text-gray-500">Link visível; cadastro público bloqueado até ativação.</div>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
