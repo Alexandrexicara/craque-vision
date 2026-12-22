@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -33,6 +33,10 @@ const SubscriptionPayment = () => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [sumupLoading, setSumupLoading] = useState(false);
+  const [paymentRegion, setPaymentRegion] = useState(() => (navigator.language || 'pt-BR').toUpperCase().endsWith('-BR') ? 'brazil' : 'international');
+  const [paypalReady, setPaypalReady] = useState(false);
+  const [paypalConfigured, setPaypalConfigured] = useState(false);
+  const paypalContainerRef = useRef(null);
 
   const PIX_KEY = 'santossilvac990@gmail.com';
   const PIX_BANK = 'PagBank';
@@ -76,6 +80,82 @@ const SubscriptionPayment = () => {
       return () => { if (timer) clearInterval(timer); };
     }
   }, []);
+
+  useEffect(() => {
+    if (paymentRegion !== 'international' || isActive || adminAccessOverride) return undefined;
+    let cancelled = false;
+    let renderedButtons = null;
+    const loadPayPal = async () => {
+      try {
+        const configResponse = await api.get('/payments/paypal/config');
+        const config = configResponse.data;
+        if (!config.configured || !config.client_id) {
+          if (!cancelled) setPaypalConfigured(false);
+          return;
+        }
+        if (cancelled) return;
+        setPaypalConfigured(true);
+        const existing = document.getElementById('craque-paypal-sdk');
+        if (window.paypal) {
+          setPaypalReady(true);
+        } else if (existing) {
+          await new Promise((resolve, reject) => {
+            existing.addEventListener('load', resolve, { once: true });
+            existing.addEventListener('error', reject, { once: true });
+          });
+          if (!window.paypal) throw new Error('O SDK do PayPal não carregou.');
+          setPaypalReady(true);
+        } else {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.id = 'craque-paypal-sdk';
+            script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(config.client_id) + '&currency=EUR&intent=capture&components=buttons';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.body.appendChild(script);
+          });
+          if (!window.paypal) throw new Error('O SDK do PayPal não carregou.');
+          setPaypalReady(true);
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.response?.data?.error || err.message || 'Não foi possível carregar o PayPal.');
+      }
+    };
+    loadPayPal();
+    return () => { cancelled = true; if (renderedButtons?.close) renderedButtons.close(); };
+  }, [paymentRegion, planKey, isActive, adminAccessOverride]);
+
+  useEffect(() => {
+    if (paymentRegion !== 'international' || !paypalReady || !paypalConfigured || !paypalContainerRef.current || isActive) return undefined;
+    let cancelled = false;
+    paypalContainerRef.current.innerHTML = '';
+    const buttons = window.paypal.Buttons({
+      style: { layout: 'vertical', shape: 'rect', label: 'paypal', tagline: false },
+      createOrder: async () => {
+        const response = await api.post('/payments/paypal/create-order', { plan_name: planKey });
+        return response.data.order_id;
+      },
+      onApprove: async (data) => {
+        const response = await api.post('/payments/paypal/capture-order', { order_id: data.orderID });
+        if (!cancelled && response.data.status === 'active') {
+          setSuccess('Pagamento confirmado pelo PayPal! Sua assinatura está ativa.');
+          await checkExistingSubscription();
+        } else if (!cancelled) {
+          setSuccess('Pagamento recebido pelo PayPal. Estamos aguardando a confirmação final para liberar o acesso.');
+        }
+      },
+      onError: (err) => {
+        if (!cancelled) setError(err?.message || 'O PayPal não conseguiu concluir o pagamento. Tente novamente.');
+      },
+      onCancel: () => {
+        if (!cancelled) setError('Pagamento cancelado. Nenhuma assinatura foi ativada.');
+      }
+    });
+    buttons.render(paypalContainerRef.current).catch(err => {
+      if (!cancelled) setError(err.message || 'Não foi possível abrir o checkout PayPal.');
+    });
+    return () => { cancelled = true; if (buttons.close) buttons.close(); };
+  }, [paymentRegion, paypalReady, paypalConfigured, planKey, isActive]);
 
   const checkExistingSubscription = async () => {
     try {
@@ -160,6 +240,8 @@ const SubscriptionPayment = () => {
 
   const planName = PLAN_NAMES[planKey] || 'Olheiro';
   const planPrice = PLAN_PRICES[planKey] || 'R$2.000';
+  const internationalPlanPrice = ({ scout_pro: '€2.000', elite_club: '€5.000', club_sponsor: '€10.000' })[planKey] || '€2.000';
+  const displayPlanPrice = paymentRegion === 'international' ? internationalPlanPrice : planPrice;
 
   // Status da assinatura
   const subStatus = subscription?.status;
@@ -211,7 +293,7 @@ const SubscriptionPayment = () => {
               </div>
             </div>
             <div className="text-right">
-              <span className="text-3xl font-bold text-accent">{planPrice}</span>
+              <span className="text-3xl font-bold text-accent">{displayPlanPrice}</span>
               <span className="text-gray-400 text-sm">/mês</span>
             </div>
           </div>
@@ -268,8 +350,30 @@ const SubscriptionPayment = () => {
           </div>
         )}
 
+        <div className="card p-5 mb-6">
+          <h3 className="text-lg font-bold text-white mb-3">País de pagamento</h3>
+          <p className="text-gray-400 text-sm mb-3">Escolha conforme o país de cobrança do comprador.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onClick={() => setPaymentRegion('brazil')} className={`rounded-lg border p-3 text-left ${paymentRegion === 'brazil' ? 'border-accent bg-accent/10 text-white' : 'border-gray-700 text-gray-300'}`}>
+              <span className="block font-semibold">Brasil</span><span className="text-sm">Pix em reais (BRL)</span>
+            </button>
+            <button type="button" onClick={() => setPaymentRegion('international')} className={`rounded-lg border p-3 text-left ${paymentRegion === 'international' ? 'border-accent bg-accent/10 text-white' : 'border-gray-700 text-gray-300'}`}>
+              <span className="block font-semibold">Outro país</span><span className="text-sm">PayPal — referência em euros (EUR)</span>
+            </button>
+          </div>
+        </div>
+        {paymentRegion === 'international' && !isActive && (
+          <div className="card p-5 mb-6 border border-accent/40">
+            <h3 className="text-lg font-bold text-white mb-2">Pagamento internacional com PayPal</h3>
+            <p className="text-gray-300 text-sm mb-3">Preço de referência: <strong>{internationalPlanPrice}</strong>. O PayPal apresenta as opções de pagamento e, quando disponível para o país e método escolhido, mostra a conversão para a moeda local. As tarifas de processamento são descontadas do recebimento do Craque Vision.</p>
+            {!paypalConfigured && <p className="text-amber-300 text-sm">Checkout PayPal aguardando a configuração segura das credenciais no Render.</p>}
+            {paypalConfigured && !paypalReady && <p className="text-gray-400 text-sm">Carregando checkout seguro do PayPal...</p>}
+            <div ref={paypalContainerRef} className="min-h-[48px]" />
+            <p className="text-gray-500 text-xs mt-3">A assinatura só será ativada após confirmação do pagamento pelo servidor e pelo PayPal.</p>
+          </div>
+        )}
         {/* Pagamento por cartão SumUp: sempre visível enquanto a assinatura não estiver ativa */}
-        {!isActive && (
+        {paymentRegion === 'brazil' && !isActive && (
           <div className="card p-5 mb-6 border border-accent/40">
             <h3 className="text-lg font-bold text-white mb-2">Pagar com cartão</h3>
             <p className="text-gray-400 text-sm mb-4">Pague com cartão de crédito ou débito pela SumUp. A assinatura será liberada após a confirmação do pagamento.</p>
@@ -281,7 +385,7 @@ const SubscriptionPayment = () => {
         )}
 
         {/* Criar assinatura (se não tiver nenhuma) */}
-        {!subscription && !isActive && (
+        {paymentRegion === 'brazil' && !subscription && !isActive && (
           <div className="card p-6 mb-6">
             <h3 className="text-lg font-bold text-white mb-4">Iniciar Assinatura</h3>
             <p className="text-gray-400 mb-4">
@@ -296,7 +400,7 @@ const SubscriptionPayment = () => {
         )}
 
         {/* PIX + Upload (se pendente ou sem comprovante) */}
-        {subscription && !isActive && !isPendingApproval && !isRejected && (
+        {paymentRegion === 'brazil' && subscription && !isActive && !isPendingApproval && !isRejected && (
           <>
             {/* Dados PIX manual - permanece disponível */}
             <div className="card p-6 mb-6">
