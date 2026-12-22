@@ -148,13 +148,18 @@ exports.captureOrder = async (req, res) => {
     const orderId = String(req.body?.order_id || '').trim();
     if (!orderId) return res.status(400).json({ error: 'Identificador do pedido PayPal ausente.' });
     const pending = await pool.query(
-      `SELECT id, user_id, plan_name, payment_amount
+      `SELECT id, user_id, plan_name, payment_amount, status
          FROM subscriptions
-        WHERE paypal_order_id = $1 AND payment_method = 'paypal'
-          AND user_id = $2 AND status = 'pending_payment'`,
+        WHERE paypal_order_id = $1 AND payment_method = 'paypal' AND user_id = $2`,
       [orderId, req.userId]
     );
-    if (!pending.rowCount) return res.status(404).json({ error: 'Pedido pendente não encontrado para esta conta.' });
+    if (!pending.rowCount) return res.status(404).json({ error: 'Pedido não encontrado para esta conta.' });
+    if (pending.rows[0].status === 'active') {
+      return res.json({ status: 'active', message: 'Este pagamento já foi confirmado anteriormente.' });
+    }
+    if (pending.rows[0].status !== 'pending_payment') {
+      return res.status(409).json({ error: 'Esta assinatura não está mais aguardando pagamento.' });
+    }
 
     const order = await paypalRequest('/v2/checkout/orders/' + encodeURIComponent(orderId));
     const purchase = order.purchase_units?.[0];
@@ -163,14 +168,19 @@ exports.captureOrder = async (req, res) => {
         Number(purchase.amount?.value) !== Number(pending.rows[0].payment_amount)) {
       return res.status(409).json({ error: 'Os dados do pedido não correspondem à assinatura. Pagamento não liberado.' });
     }
-    if (order.status !== 'APPROVED') {
-      return res.status(409).json({ error: 'O PayPal ainda não aprovou este pedido.' });
+    let captured;
+    if (order.status === 'COMPLETED') {
+      captured = order;
+    } else {
+      if (order.status !== 'APPROVED') {
+        return res.status(409).json({ error: 'O PayPal ainda não aprovou este pedido.' });
+      }
+      captured = await paypalRequest('/v2/checkout/orders/' + encodeURIComponent(orderId) + '/capture', {
+        method: 'POST',
+        headers: { 'PayPal-Request-Id': 'craque-capture-' + orderId },
+        body: '{}'
+      });
     }
-    const captured = await paypalRequest('/v2/checkout/orders/' + encodeURIComponent(orderId) + '/capture', {
-      method: 'POST',
-      headers: { 'PayPal-Request-Id': 'craque-capture-' + orderId },
-      body: '{}'
-    });
     const capture = captured.purchase_units?.[0]?.payments?.captures?.[0];
     if (captured.status !== 'COMPLETED' || capture?.status !== 'COMPLETED' ||
         capture?.amount?.currency_code !== 'EUR' ||
