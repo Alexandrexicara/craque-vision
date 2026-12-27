@@ -136,6 +136,11 @@ async function migrate() {
   await pool.query('ALTER TABLE payments ADD COLUMN IF NOT EXISTS external_reference VARCHAR(255)');
   await pool.query('ALTER TABLE payments ADD COLUMN IF NOT EXISTS merchant_code VARCHAR(100)');
   await pool.query('CREATE INDEX IF NOT EXISTS payments_external_payment_id_idx ON payments(external_payment_id) WHERE external_payment_id IS NOT NULL');
+  await pool.query("ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS paypal_order_id VARCHAR(255)");
+  await pool.query("ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30)");
+  await pool.query("ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_currency VARCHAR(10)");
+  await pool.query("ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_amount DECIMAL(12, 2)");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_paypal_order_id_idx ON subscriptions(paypal_order_id) WHERE paypal_order_id IS NOT NULL");
 
   // Cria ou atualiza a senha administrativa somente com segredo configurado no Render.
   // Nunca registrar senha ou credenciais nos logs.
