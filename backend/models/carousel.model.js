@@ -3,7 +3,7 @@ const pool = require('../config/database');
 class Carousel {
   static async getAll() {
     const result = await pool.query(
-      'SELECT * FROM carousel WHERE is_active = true ORDER BY sort_order ASC, created_at DESC'
+      'SELECT * FROM carousel WHERE is_active = true AND (expires_at IS NULL OR expires_at > NOW()) ORDER BY sort_order ASC, created_at DESC'
     );
     return result.rows;
   }
