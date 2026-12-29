@@ -15,6 +15,7 @@ const imageUpload = multer({
 router.post('/register', controller.register);
 router.post('/login', controller.login);
 router.get('/me', controller.authenticate, controller.me);
+router.post('/checkout', controller.authenticate, controller.createCheckout);
 router.put('/advertisement', controller.authenticate, (req, res) => {
   imageUpload.single('image')(req, res, err => {
     if (err) return res.status(400).json({ error: err.message });
@@ -22,5 +23,4 @@ router.put('/advertisement', controller.authenticate, (req, res) => {
   });
 });
 router.get('/admin', authenticate, authorize('admin'), controller.adminList);
-router.patch('/admin/:id/status', authenticate, authorize('admin'), controller.adminSetStatus);
 module.exports = router;
