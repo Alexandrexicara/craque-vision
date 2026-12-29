@@ -26,7 +26,12 @@ export default function IndependentSponsor() {
   }, []);
 
   const change = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
-  const startCheckout = async authToken => {\n    const r = await api.post('/independent-sponsors/checkout', {}, { headers: { Authorization: 'Bearer ' + authToken } });\n    window.location.assign(r.data.url);\n  };\n\n  const submitAccount = async e => {
+  const startCheckout = async authToken => {
+    const r = await api.post('/independent-sponsors/checkout', {}, { headers: { Authorization: 'Bearer ' + authToken } });
+    window.location.assign(r.data.url);
+  };
+
+  const submitAccount = async e => {
     e.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const endpoint = mode === 'register' ? '/independent-sponsors/register' : '/independent-sponsors/login';
@@ -34,7 +39,8 @@ export default function IndependentSponsor() {
       const r = await api.post(endpoint, payload);
       localStorage.setItem(TOKEN_KEY, r.data.token);
       setToken(r.data.token); setSponsor(r.data.sponsor);
-      setMessage(r.data.message || 'Acesso realizado.');
+      if (mode === 'register') { setMessage('Cadastro criado. Abrindo o checkout seguro do Stripe...'); await startCheckout(r.data.token); }
+      else setMessage(r.data.message || 'Acesso realizado.');
     } catch (e) { setError(e.response?.data?.error || 'Não foi possível concluir. Tente novamente.'); }
     finally { setBusy(false); }
   };
@@ -91,6 +97,8 @@ export default function IndependentSponsor() {
           <p className="font-bold">{active ? 'Patrocínio ativo' : 'Aguardando confirmação do pagamento'}</p>
           <p className="mt-1 text-sm text-gray-300">{active ? `Seu anúncio pode ser publicado. Período pago até ${new Date(sponsor.paid_until).toLocaleDateString('pt-BR')}.` : 'Conclua o pagamento mensal de R$ 5.000 no Stripe. A ativação acontece automaticamente após a confirmação.'}</p>
         </div>
+        {!active && <button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { await startCheckout(token); } catch (e) { setError(e.response?.data?.error || 'Não foi possível abrir o checkout Stripe.'); setBusy(false); } }} className="btn-primary mb-3 w-full py-3 disabled:opacity-50">{busy ? 'Abrindo Stripe...' : 'Pagar R$ 5.000/mês com Stripe'}</button>}
+        {!active && <button type="button" onClick={async () => { try { const r = await api.get('/independent-sponsors/me', auth); setSponsor(r.data.sponsor); } catch (e) { setError('Não foi possível atualizar o status.'); } }} className="mb-5 w-full rounded-lg border border-white/20 px-4 py-2 text-sm">Atualizar status do pagamento</button>}
         {active && <form onSubmit={saveAd} className="space-y-4">
           <h3 className="flex items-center gap-2 text-xl font-bold"><ImagePlus size={21}/> Anúncio da empresa</h3>
           <label className="block text-sm text-gray-300">Título (opcional)<input value={ad.title} onChange={e => setAd(p => ({...p,title:e.target.value}))} className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 p-3 text-white" placeholder={sponsor.company_name}/></label>
