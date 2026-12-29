@@ -16,6 +16,8 @@ router.post('/register', controller.register);
 router.post('/login', controller.login);
 router.get('/me', controller.authenticate, controller.me);
 router.post('/checkout', controller.authenticate, controller.createCheckout);
+router.get('/checkout/:checkoutId/confirm', controller.authenticate, controller.confirmCheckout);
+router.post('/sumup/webhook', controller.sumupWebhook);
 router.put('/advertisement', controller.authenticate, (req, res) => {
   imageUpload.single('image')(req, res, err => {
     if (err) return res.status(400).json({ error: err.message });

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 
 const labels = {
-  pending_payment: 'Aguardando pagamento Stripe',
+  pending_payment: 'Aguardando pagamento SumUp',
   active: 'Assinatura ativa',
   suspended: 'Suspenso',
   expired: 'Assinatura encerrada'
@@ -23,7 +23,7 @@ export default function AdminIndependentSponsors() {
   return <div className="min-h-[70vh] bg-primary px-4 py-10 text-white">
     <div className="mx-auto max-w-5xl">
       <h1 className="mb-2 text-3xl font-black">Patrocinadores independentes</h1>
-      <p className="mb-6 text-gray-400">A ativação, renovação e suspensão são controladas automaticamente pelos eventos do Stripe.</p>
+      <p className="mb-6 text-gray-400">A confirmação, renovação mensal e suspensão são controladas pelos pagamentos SumUp.</p>
       {error && <div className="mb-4 rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-red-200">{error}</div>}
       {loading ? <p className="text-gray-400">Carregando...</p> : items.length === 0
         ? <div className="card p-6 text-gray-300">Nenhum patrocinador cadastrado ainda.</div>
@@ -34,7 +34,9 @@ export default function AdminIndependentSponsors() {
               <p className="text-sm text-gray-300">{s.name} · {s.email}</p>
               <p className="mt-2 text-sm text-accent">{labels[s.status] || s.status}</p>
               {s.paid_until && <p className="text-xs text-gray-400">Pago até {new Date(s.paid_until).toLocaleDateString('pt-BR')}</p>}
-              {s.stripe_subscription_status && <p className="text-xs text-gray-500">Stripe: {s.stripe_subscription_status}</p>}
+              {s.sumup_subscription_status && <p className="text-xs text-gray-500">SumUp: {s.sumup_subscription_status}</p>}
+              {s.sumup_payment_instrument_last4 && <p className="text-xs text-gray-500">Cartão terminado em {s.sumup_payment_instrument_last4}</p>}
+              {s.payment_provider && <p className="text-xs text-gray-500">Provedor: {s.payment_provider}</p>}
             </div>
             {s.image_url && <a href={s.destination_url} target="_blank" rel="noreferrer"><img src={s.image_url} alt={s.company_name} className="h-20 w-32 rounded-lg object-cover"/></a>}
           </div>

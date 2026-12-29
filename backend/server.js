@@ -18,7 +18,6 @@ const uploadRoutes = require('./routes/upload.routes');
 const carouselRoutes = require('./routes/carousel.routes');
 const sponsorshipRoutes = require('./routes/sponsorship.routes');
 const independentSponsorRoutes = require('./routes/independent-sponsor.routes');
-const independentSponsorController = require('./controllers/independent-sponsor.controller');
 const migrateIndependentSponsors = require('./migrate-independent-sponsors');
 const assistantRoutes = require('./routes/assistant.routes');
 const mcpRoutes = require('./mcp');
@@ -30,8 +29,6 @@ const pool = require('./config/database');
 
 const app = express();
 app.use(cors());
-// O Stripe exige o corpo HTTP original para validar a assinatura do webhook.
-app.post('/api/independent-sponsors/stripe/webhook', express.raw({ type: 'application/json' }), independentSponsorController.stripeWebhook);
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
