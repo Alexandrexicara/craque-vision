@@ -6,7 +6,7 @@ const cloudinary = require('../config/cloudinary');
 const stream = require('stream');
 const Carousel = require('../models/carousel.model');
 
-const FRONTEND_URL = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\\/+$/, '');
+const FRONTEND_URL = () => String(process.env.FRONTEND_URL || 'https://craque-vision.netlify.app').replace(/\/+$/, '');
 const safeSponsor = (s) => ({
   id: s.id, name: s.name, company_name: s.company_name, email: s.email,
   status: s.status, paid_until: s.paid_until, image_url: s.image_url,
