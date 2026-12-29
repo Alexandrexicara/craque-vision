@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ImagePlus, LogIn, Megaphone, UploadCloud } from 'lucide-react';
+import { Building2, Eye, EyeOff, ImagePlus, LogIn, Megaphone, UploadCloud } from 'lucide-react';
 import api from '../services/api';
 
 const TOKEN_KEY = 'independent_sponsor_token';
@@ -11,6 +11,7 @@ export default function IndependentSponsor() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [sponsor, setSponsor] = useState(null);
   const [form, setForm] = useState({ name: '', company_name: '', email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [ad, setAd] = useState({ title: '', destination_url: '' });
   const [image, setImage] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ export default function IndependentSponsor() {
             <label className="block text-sm text-gray-300">Nome da empresa<input name="company_name" value={form.company_name} onChange={change} required className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 p-3 text-white"/></label>
           </>}
           <label className="block text-sm text-gray-300">E-mail<input type="email" name="email" value={form.email} onChange={change} required autoComplete="email" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 p-3 text-white"/></label>
-          <label className="block text-sm text-gray-300">Senha<input type="password" name="password" value={form.password} onChange={change} minLength={8} required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 p-3 text-white"/></label>
+          <label className="block text-sm text-gray-300">Senha<div className="relative mt-1"><input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={change} minLength={8} required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="w-full rounded-lg border border-white/15 bg-black/30 p-3 pr-12 text-white"/><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-gray-300 transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-r-lg">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></label>
           <button disabled={busy} className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-50">{mode === 'register' ? <Building2 size={18}/> : <LogIn size={18}/>} {busy ? 'Aguarde...' : mode === 'register' ? 'Criar cadastro de patrocinador' : 'Entrar'}</button>
         </form>
         <p className="mt-4 text-xs text-gray-400">Após criar seu cadastro, você será direcionado ao checkout seguro do Stripe para contratar a assinatura mensal de R$ 5.000.</p>
