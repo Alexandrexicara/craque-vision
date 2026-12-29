@@ -68,6 +68,9 @@ const Navbar = () => {
             <Link to="/planos" className="text-gray-300 hover:text-accent transition-colors">
               Planos
             </Link>
+            <Link to="/patrocinador" className="text-gray-300 hover:text-accent transition-colors">
+              Seja um patrocinador
+            </Link>
             
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
@@ -129,6 +132,9 @@ const Navbar = () => {
               </Link>
               <Link to="/planos" className="text-gray-300 hover:text-accent transition-colors">
                 Planos
+              </Link>
+              <Link to="/patrocinador" className="text-gray-300 hover:text-accent transition-colors">
+                Seja um patrocinador
               </Link>
               
               {isAuthenticated ? (
