@@ -17,6 +17,8 @@ const paymentRoutes = require('./routes/payment.routes');
 const uploadRoutes = require('./routes/upload.routes');
 const carouselRoutes = require('./routes/carousel.routes');
 const sponsorshipRoutes = require('./routes/sponsorship.routes');
+const independentSponsorRoutes = require('./routes/independent-sponsor.routes');
+const migrateIndependentSponsors = require('./migrate-independent-sponsors');
 const assistantRoutes = require('./routes/assistant.routes');
 const mcpRoutes = require('./mcp');
 const { startScheduler } = require('./scheduler');
@@ -42,6 +44,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/carousel', carouselRoutes);
 app.use('/api/sponsorship', sponsorshipRoutes);
+app.use('/api/independent-sponsors', independentSponsorRoutes);
 app.use('/api/assistant', assistantRoutes);
 
 // MCP público para descoberta e busca de atletas por assistentes de IA.
@@ -87,6 +90,7 @@ async function startServer() {
   try {
     await migrate();
     await migrateSponsorship();
+    await migrateIndependentSponsors();
     await migrateExclusivePlatform();
     console.log('Banco de dados preparado');
     const server = app.listen(PORT, '0.0.0.0', () => {
