@@ -72,6 +72,7 @@ const Navbar = () => {
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
                 {user?.user_type === 'club' && !user?.admin_access_override && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
+                {user?.user_type === 'admin' && <Link to="/admin/patrocinadores" className="text-gray-300 hover:text-accent transition-colors">Patrocinadores</Link>}
                 <Link 
                   to={getDashboardLink()}
                   className="text-gray-300 hover:text-accent transition-colors flex items-center gap-2"
@@ -133,6 +134,7 @@ const Navbar = () => {
               {isAuthenticated ? (
                 <>
                   {user?.user_type === 'club' && !user?.admin_access_override && <Link to="/clube/patrocinio" className="text-gray-300 hover:text-accent transition-colors">Área do patrocinador</Link>}
+                  {user?.user_type === 'admin' && <Link to="/admin/patrocinadores" className="text-gray-300 hover:text-accent transition-colors">Patrocinadores</Link>}
                   <Link to={getDashboardLink()} className="text-gray-300 hover:text-accent transition-colors">
                     Meu Perfil
                   </Link>
