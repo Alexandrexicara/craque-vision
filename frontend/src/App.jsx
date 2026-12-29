@@ -21,6 +21,8 @@ import SubscriptionPayment from './pages/SubscriptionPayment';
 import AdminDashboard from './pages/AdminDashboard';
 import ClubSponsorInbox from './pages/ClubSponsorInbox';
 import Contact from './pages/Contact';
+import IndependentSponsor from './pages/IndependentSponsor';
+import AdminIndependentSponsors from './pages/AdminIndependentSponsors';
 import CarouselBanner from './components/CarouselBanner';
 import PrivateRoute from './components/PrivateRoute';
 import FootballAssistant from './components/FootballAssistant';
@@ -49,6 +51,7 @@ function App() {
                 <Route path="/clube/configuracao" element={<PrivateRoute allowedTypes={['club']}><ExclusiveClubSetup /></PrivateRoute>} />
                 <Route path="/clube/:slug" element={<ExclusiveClubPublic />} />
                 <Route path="/contato" element={<Contact />} />
+                <Route path="/patrocinador" element={<IndependentSponsor />} />
                 <Route path="/pagamento" element={
                   <PrivateRoute allowedTypes={['scout', 'club']}>
                     <SubscriptionPayment />
@@ -77,6 +80,7 @@ function App() {
                     <AdminDashboard />
                   </PrivateRoute>
                 } />
+                <Route path="/admin/patrocinadores" element={<PrivateRoute allowedTypes={['admin']}><AdminIndependentSponsors /></PrivateRoute>} />
               </Routes>
             </main>
             <CarouselBanner />

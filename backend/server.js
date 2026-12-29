@@ -17,6 +17,9 @@ const paymentRoutes = require('./routes/payment.routes');
 const uploadRoutes = require('./routes/upload.routes');
 const carouselRoutes = require('./routes/carousel.routes');
 const sponsorshipRoutes = require('./routes/sponsorship.routes');
+const independentSponsorRoutes = require('./routes/independent-sponsor.routes');
+const independentSponsorController = require('./controllers/independent-sponsor.controller');
+const migrateIndependentSponsors = require('./migrate-independent-sponsors');
 const assistantRoutes = require('./routes/assistant.routes');
 const mcpRoutes = require('./mcp');
 const { startScheduler } = require('./scheduler');
@@ -27,6 +30,8 @@ const pool = require('./config/database');
 
 const app = express();
 app.use(cors());
+// O Stripe exige o corpo HTTP original para validar a assinatura do webhook.
+app.post('/api/independent-sponsors/stripe/webhook', express.raw({ type: 'application/json' }), independentSponsorController.stripeWebhook);
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -42,6 +47,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/carousel', carouselRoutes);
 app.use('/api/sponsorship', sponsorshipRoutes);
+app.use('/api/independent-sponsors', independentSponsorRoutes);
 app.use('/api/assistant', assistantRoutes);
 
 // MCP público para descoberta e busca de atletas por assistentes de IA.
@@ -87,6 +93,7 @@ async function startServer() {
   try {
     await migrate();
     await migrateSponsorship();
+    await migrateIndependentSponsors();
     await migrateExclusivePlatform();
     console.log('Banco de dados preparado');
     const server = app.listen(PORT, '0.0.0.0', () => {
