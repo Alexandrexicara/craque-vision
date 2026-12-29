@@ -101,6 +101,9 @@ async function settleCheckout(checkout) {
 
 exports.createSumupCheckout = async (req, res) => {
   try {
+    if (req.body?.payment_region !== 'international') {
+      return res.status(400).json({ error: 'A SumUp está disponível somente para pagamentos internacionais. Para pagamentos no Brasil, use PIX.' });
+    }
     const planKey = String(req.body.plan_name || '');
     const plan = PLANS[planKey];
     if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
@@ -115,9 +118,9 @@ exports.createSumupCheckout = async (req, res) => {
         amount: plan.amount,
         currency: plan.currency,
         merchant_code: merchantCode,
-        description: 'Craque Vision - ' + plan.name,
+        description: 'Craque Vision - ' + plan.name + ' - pagamento internacional',
         return_url: apiPublicUrl() + '/api/payments/sumup/webhook',
-        redirect_url: frontendUrl() + '/pagamento?sumup=return',
+        redirect_url: frontendUrl() + '/pagamento?sumup=return&payment_region=international',
         hosted_checkout: { enabled: true }
       })
     });

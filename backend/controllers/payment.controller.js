@@ -36,6 +36,7 @@ exports.getPixInfo = async (req, res) => {
 exports.createSubscriptionPayment = async (req, res) => {
   try {
     if (req.adminAccessOverride) return res.status(403).json({ error: 'O acesso administrativo não pode iniciar cobranças.' });
+    if (req.body?.payment_region !== 'brazil') return res.status(400).json({ error: 'O pagamento manual por PIX está disponível somente para pagamentos no Brasil.' });
     const userId = req.userId;
     const { plan_name } = req.body;
 

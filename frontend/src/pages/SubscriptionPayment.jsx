@@ -25,6 +25,9 @@ const SubscriptionPayment = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const planKey = searchParams.get('plano') || 'scout_pro';
+  const [paymentRegion, setPaymentRegion] = useState(
+    searchParams.get('payment_region') === 'international' ? 'international' : 'brazil'
+  );
 
   const [subscription, setSubscription] = useState(null);
   const [proofFile, setProofFile] = useState(null);
@@ -90,9 +93,10 @@ const SubscriptionPayment = () => {
 
   const handleCreateSubscription = async () => {
     if (adminAccessOverride) return;
+    if (paymentRegion !== 'brazil') return;
     try {
       setError('');
-      const res = await api.post('/payments/subscription', { plan_name: planKey });
+      const res = await api.post('/payments/subscription', { plan_name: planKey, payment_region: 'brazil' });
       setSubscription(res.data.subscription);
       setSuccess('Assinatura criada! Agora envie o comprovante PIX abaixo.');
     } catch (err) {
@@ -105,7 +109,7 @@ const SubscriptionPayment = () => {
     try {
       setSumupLoading(true);
       setError('');
-      const res = await api.post('/payments/subscription/sumup', { plan_name: planKey });
+      const res = await api.post('/payments/subscription/sumup', { plan_name: planKey, payment_region: 'international' });
       if (!res.data.checkout_url) throw new Error('A SumUp não retornou o link de pagamento.');
       window.location.assign(res.data.checkout_url);
     } catch (err) {
@@ -268,11 +272,26 @@ const SubscriptionPayment = () => {
           </div>
         )}
 
-        {/* Pagamento por cartão SumUp: sempre visível enquanto a assinatura não estiver ativa */}
-        {!isActive && (
+        {!isActive && !subscription && (
+          <div className="card p-5 mb-6">
+            <label htmlFor="payment-region" className="block text-lg font-bold text-white mb-2">Onde você fará o pagamento?</label>
+            <select
+              id="payment-region"
+              value={paymentRegion}
+              onChange={(event) => setPaymentRegion(event.target.value)}
+              className="w-full rounded-lg bg-primary-dark border border-gray-600 text-white p-3"
+            >
+              <option value="brazil">Brasil — pagar com PIX</option>
+              <option value="international">Fora do Brasil — pagar com cartão SumUp</option>
+            </select>
+          </div>
+        )}
+
+        {/* SumUp apenas para pagadores que indicam estar fora do Brasil */}
+        {!isActive && paymentRegion === 'international' && (!subscription || subscription.payment_id) && (
           <div className="card p-5 mb-6 border border-accent/40">
-            <h3 className="text-lg font-bold text-white mb-2">Pagar com cartão</h3>
-            <p className="text-gray-400 text-sm mb-4">Pague com cartão de crédito ou débito pela SumUp. A assinatura será liberada após a confirmação do pagamento.</p>
+            <h3 className="text-lg font-bold text-white mb-2">Pagamento internacional com cartão</h3>
+            <p className="text-gray-400 text-sm mb-4">Pague com cartão pela SumUp. O preço é cobrado em reais (BRL); o emissor do cartão pode converter o valor para sua moeda e aplicar tarifas de conversão.</p>
             <button onClick={handleSumupPayment} disabled={sumupLoading} className="btn-primary w-full py-4 text-base font-bold disabled:opacity-50">
               <CreditCard className="w-5 h-5 inline mr-2" />
               {sumupLoading ? 'Conectando à SumUp...' : 'PAGAR COM CARTÃO — SUMUP'}
@@ -281,7 +300,7 @@ const SubscriptionPayment = () => {
         )}
 
         {/* Criar assinatura (se não tiver nenhuma) */}
-        {!subscription && !isActive && (
+        {!subscription && !isActive && paymentRegion === 'brazil' && (
           <div className="card p-6 mb-6">
             <h3 className="text-lg font-bold text-white mb-4">Iniciar Assinatura</h3>
             <p className="text-gray-400 mb-4">
@@ -296,7 +315,7 @@ const SubscriptionPayment = () => {
         )}
 
         {/* PIX + Upload (se pendente ou sem comprovante) */}
-        {subscription && !isActive && !isPendingApproval && !isRejected && (
+        {subscription && !subscription.payment_id && paymentRegion === 'brazil' && !isActive && !isPendingApproval && !isRejected && (
           <>
             {/* Dados PIX manual - permanece disponível */}
             <div className="card p-6 mb-6">
