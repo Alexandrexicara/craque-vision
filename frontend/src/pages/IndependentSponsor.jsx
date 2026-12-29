@@ -21,12 +21,12 @@ export default function IndependentSponsor() {
   useEffect(() => {
     if (!token) return;
     api.get('/independent-sponsors/me', auth)
-      .then(r => setSponsor(r.data.sponsor))
+      .then(r => { setSponsor(r.data.sponsor); const stripeState = new URLSearchParams(window.location.search).get('stripe'); if (stripeState === 'success') setMessage('Retorno do Stripe recebido. Atualize o status após a confirmação do webhook.'); if (stripeState === 'cancel') setMessage('Checkout cancelado. Você pode tentar novamente.'); })
       .catch(() => { localStorage.removeItem(TOKEN_KEY); setToken(''); setSponsor(null); });
   }, []);
 
   const change = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
-  const submitAccount = async e => {
+  const startCheckout = async authToken => {\n    const r = await api.post('/independent-sponsors/checkout', {}, { headers: { Authorization: 'Bearer ' + authToken } });\n    window.location.assign(r.data.url);\n  };\n\n  const submitAccount = async e => {
     e.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const endpoint = mode === 'register' ? '/independent-sponsors/register' : '/independent-sponsors/login';
@@ -81,7 +81,7 @@ export default function IndependentSponsor() {
           <label className="block text-sm text-gray-300">Senha<input type="password" name="password" value={form.password} onChange={change} minLength={8} required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 p-3 text-white"/></label>
           <button disabled={busy} className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-50">{mode === 'register' ? <Building2 size={18}/> : <LogIn size={18}/>} {busy ? 'Aguarde...' : mode === 'register' ? 'Criar cadastro de patrocinador' : 'Entrar'}</button>
         </form>
-        <p className="mt-4 text-xs text-gray-400">O cadastro não realiza cobrança nesta etapa. A forma de pagamento será conectada após a definição do meio de pagamento.</p>
+        <p className="mt-4 text-xs text-gray-400">Após criar seu cadastro, você será direcionado ao checkout seguro do Stripe para contratar a assinatura mensal de R$ 5.000.</p>
       </div> : <div className="card p-6 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-sm text-gray-400">Conta de patrocinador</p><h2 className="text-2xl font-bold">{sponsor.company_name}</h2><p className="text-sm text-gray-400">{sponsor.email}</p></div>
@@ -89,7 +89,7 @@ export default function IndependentSponsor() {
         </div>
         <div className={`mb-6 rounded-xl border p-4 ${active ? 'border-green-500/40 bg-green-950/30' : 'border-amber-500/40 bg-amber-950/30'}`}>
           <p className="font-bold">{active ? 'Patrocínio ativo' : 'Aguardando confirmação do pagamento'}</p>
-          <p className="mt-1 text-sm text-gray-300">{active ? `Seu anúncio pode ser publicado. Período pago até ${new Date(sponsor.paid_until).toLocaleDateString('pt-BR')}.` : 'Assim que o pagamento mensal de R$ 5.000 for confirmado e a conta ativada, você poderá enviar a imagem e o link do anúncio.'}</p>
+          <p className="mt-1 text-sm text-gray-300">{active ? `Seu anúncio pode ser publicado. Período pago até ${new Date(sponsor.paid_until).toLocaleDateString('pt-BR')}.` : 'Conclua o pagamento mensal de R$ 5.000 no Stripe. A ativação acontece automaticamente após a confirmação.'}</p>
         </div>
         {active && <form onSubmit={saveAd} className="space-y-4">
           <h3 className="flex items-center gap-2 text-xl font-bold"><ImagePlus size={21}/> Anúncio da empresa</h3>
